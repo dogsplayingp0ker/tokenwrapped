@@ -6,7 +6,7 @@
 <title>tokenwrapped — your year with AI agents, wrapped</title>
 <meta name="description" content="Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share. Runs locally.">
 <meta property="og:title" content="tokenwrapped — your year with AI agents, wrapped">
-<meta property="og:description" content="Run one command, or ask your agent. Every token, model and late-night prompt, turned into a story you can share.">
+<meta property="og:description" content="Paste one prompt into your AI agent. Every token, model and late-night prompt, turned into a story you can share.">
 <meta property="og:url" content="https://tokenwrapped.com">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='6' height='6' rx='1.5' fill='%2340c463'/><rect x='9' y='1' width='6' height='6' rx='1.5' fill='%239be9a8'/><rect x='1' y='9' width='6' height='6' rx='1.5' fill='%23216e39'/><rect x='9' y='9' width='6' height='6' rx='1.5' fill='%2330a14e'/></svg>">
@@ -62,6 +62,16 @@ h2{font:700 30px/1.1 var(--serif);letter-spacing:-.035em;margin-bottom:24px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .steps.two{grid-template-columns:repeat(2,1fr)}
 .cmd.small{margin:12px 0 10px;max-width:none;padding:5px 5px 5px 12px}
+.ask{font:500 15px/1.4 var(--sans);color:var(--ink);margin-top:30px}
+.prompt{display:flex;align-items:center;gap:12px;margin-top:10px;border:1px solid var(--accent);background:var(--subtle);border-radius:12px;padding:8px 8px 8px 16px;max-width:560px;
+  box-shadow:0 0 0 4px color-mix(in oklab,var(--accent) 14%,transparent)}
+.prompt .pr{font:600 16px/1 var(--mono);color:var(--accent)}
+.prompt code{font:500 15px/1.5 var(--mono);flex:1;color:var(--ink)}
+.prompt .copy{white-space:nowrap}
+.alt{font:400 13px/1.6 var(--mono);color:var(--muted);margin-top:14px}
+.alt code{color:var(--ink)}
+.mini{all:unset;cursor:pointer;font:500 12px/1 var(--mono);color:var(--accent);border:1px solid var(--line);border-radius:6px;padding:4px 7px;margin-left:4px}
+.mini:focus-visible{outline:2px solid var(--accent)}
 .cmd.small code{font-size:12.5px;white-space:normal;word-break:break-all;line-height:1.5}
 .cmd code.plain::before{content:""}
 .note a,.step a{color:var(--accent)}
@@ -84,6 +94,7 @@ footer{border-top:1px solid var(--line2);padding:28px 0 40px;font:400 13px/1.7 v
 footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{text-decoration:none;color:var(--ink)}
 @media (max-width:820px){
+  .prompt{flex-wrap:wrap}.prompt code{flex-basis:calc(100% - 30px);font-size:14px}
   .hero{grid-template-columns:1fr;padding:44px 0 40px;gap:40px}
   .steps,.steps.two,.priv{grid-template-columns:1fr}
   .cmd{max-width:none}
@@ -107,8 +118,10 @@ footer a{text-decoration:none;color:var(--ink)}
       <div class="kicker">your year in tokens</div>
       <h1>Your year with AI agents, <em>wrapped.</em></h1>
       <p class="lede">Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share.</p>
-      <div class="cmd"><code id="cmdText">npx https://tokenwrapped.com/cli</code><button class="copy" data-copy="npx https://tokenwrapped.com/cli">Copy</button></div>
-      <p class="note">runs on your machine · Node 22+ · about a minute · or <a href="#agent">ask your agent</a></p>
+      <p class="ask">Paste this into Claude Code, Codex or Cursor:</p>
+      <div class="prompt"><span class="pr">&gt;</span><code>Make my tokenwrapped. Follow https://tokenwrapped.com/skill.md</code><button class="copy" data-copy="Make my tokenwrapped. Follow https://tokenwrapped.com/skill.md">Copy prompt</button></div>
+      <p class="note">your agent does the rest · shows you the story first · only publishes if you say so</p>
+      <p class="alt">or run it yourself: <code>npx https://tokenwrapped.com/cli</code> <button class="mini" data-copy="npx https://tokenwrapped.com/cli">copy</button></p>
       <div class="row"><a class="btn" href="/demo">See a demo →</a><a class="btn" href="https://github.com/itspsneha/tokenwrapped" rel="noopener">Read the code</a></div>
       <div class="heat" id="heat" aria-hidden="true"></div>
     </div>
@@ -125,11 +138,11 @@ footer a{text-decoration:none;color:var(--ink)}
   </section>
 
   <section id="agent">
-    <h2>Or just ask your agent</h2>
+    <h2>Other ways to run it</h2>
     <div class="steps two">
-      <div class="step"><span class="n">claude code · codex · cursor</span><h3>Paste this into any agent</h3>
-        <div class="cmd small"><code class="plain">Make my tokenwrapped. Follow https://tokenwrapped.com/skill.md</code><button class="copy" data-copy="Make my tokenwrapped. Follow https://tokenwrapped.com/skill.md">Copy</button></div>
-        <p>It runs everything, shows you the story, and only publishes if you say so.</p></div>
+      <div class="step"><span class="n">terminal · node 22+</span><h3>Run it yourself</h3>
+        <div class="cmd small"><code>npx https://tokenwrapped.com/cli</code><button class="copy" data-copy="npx https://tokenwrapped.com/cli">Copy</button></div>
+        <p>Builds your story locally in about a minute. Run it again with <code>publish</code> for a share link.</p></div>
       <div class="step"><span class="n">claude code skill</span><h3>Install it once, run <code>/tokenwrapped</code></h3>
         <div class="cmd small"><code>curl -fsSL tokenwrapped.com/skill.md --create-dirs -o ~/.claude/skills/tokenwrapped/SKILL.md</code><button class="copy" data-copy="curl -fsSL https://tokenwrapped.com/skill.md --create-dirs -o ~/.claude/skills/tokenwrapped/SKILL.md">Copy</button></div>
         <p>Same skill file, saved where Claude Code looks for skills. <a href="/skill.md">Read it first</a>.</p></div>
@@ -174,7 +187,8 @@ footer a{text-decoration:none;color:var(--ink)}
     try { localStorage.setItem("tw-theme", root.dataset.theme); } catch {}
   });
   document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1600); } catch {}
+    const label = btn.textContent;
+    try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = label), 1600); } catch {}
   }));
   // decorative contribution strip
   const heat = document.getElementById("heat");

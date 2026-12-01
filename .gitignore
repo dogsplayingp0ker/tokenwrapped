@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+.dev.vars
+tokenwrapped-*/
+.published.json
+*.log
+.DS_Store

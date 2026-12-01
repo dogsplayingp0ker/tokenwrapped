@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>tokenwrapped</title>
+<meta name="description" content="A year in tokens — every agent, every model, every late night.">
+<meta property="og:title" content="tokenwrapped">
+<meta property="og:description" content="A year in tokens — every agent, every model, every late night.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens: GitHub-style mono base, system light/dark, swappable accent ---------- */
+:root{
+  --bg:#ffffff; --desk:#f6f8fa; --subtle:#f6f8fa; --line:#d0d7de; --line2:#eaeef2;
+  --ink:#1f2328; --muted:#59636e; --faint:#8c959f; --g0:#ebedf0;
+  --accent:var(--a-l);
+  --serif:"Inter Tight",Inter,system-ui,sans-serif; --sans:Inter,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace; --hand:var(--mono);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1117; --desk:#010409; --subtle:#161b22; --line:#30363d; --line2:#21262d;
+    --ink:#e6edf3; --muted:#9198a1; --faint:#656c76; --g0:#161b22; --accent:var(--a-d); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1117; --desk:#010409; --subtle:#161b22; --line:#30363d; --line2:#21262d;
+  --ink:#e6edf3; --muted:#9198a1; --faint:#656c76; --g0:#161b22; --accent:var(--a-d); color-scheme:dark;
+}
+:root,[data-accent="green"]{--a-l:#1a7f37;--a-d:#3fb950}
+[data-accent="blue"]{--a-l:#0969da;--a-d:#4493f8}
+[data-accent="purple"]{--a-l:#8250df;--a-d:#ab7df8}
+[data-accent="orange"]{--a-l:#bc4c00;--a-d:#f0883e}
+[data-accent="pink"]{--a-l:#bf3989;--a-d:#f778ba}
+[data-accent="mono"]{--a-l:#1f2328;--a-d:#e6edf3}
+:root{
+  --g1:color-mix(in oklab,var(--accent) 30%,var(--g0)); --g2:color-mix(in oklab,var(--accent) 55%,var(--g0));
+  --g3:color-mix(in oklab,var(--accent) 78%,var(--g0)); --g4:var(--accent);
+  --hl:color-mix(in oklab,var(--accent) 22%,transparent);
+  --green:var(--accent); --rule:var(--line); --paper:var(--bg);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  display:grid;place-items:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .3s}
+.stage{position:relative;width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));background:var(--bg);overflow:hidden;
+  container-type:inline-size;transition:background .3s,color .3s}
+@media (min-width:640px){.stage{border:1px solid var(--line);border-radius:12px;height:min(94dvh,calc(100vw*16/9));width:min(100vw,calc(94dvh*9/16))}}
+
+/* chrome */
+.bars{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:20}
+.bar{flex:1;height:3px;border-radius:2px;background:var(--line2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+.top{position:absolute;top:20px;left:16px;right:10px;display:flex;align-items:center;justify-content:space-between;z-index:20;
+  font:500 11px/1 var(--mono);color:var(--muted)}
+.top .brand b{color:var(--accent);font-weight:600}
+.btns{display:flex;gap:2px}
+.icon{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:var(--ink)}
+.icon:hover{background:var(--line2)}
+.icon:focus-visible{outline:2px solid var(--accent)}
+.icon svg{width:16px;height:16px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.tap{position:absolute;inset:56px 0 0 0;z-index:10;display:flex}
+.tap div{flex:1}.tap .prev{flex:.4}
+
+/* slides */
+.slide{position:absolute;inset:0;padding:74px 24px 28px;display:flex;flex-direction:column;visibility:hidden;opacity:0;transition:opacity .4s var(--ease)}
+.slide.on{visibility:visible;opacity:1}
+.kicker{font:500 11px/1 var(--mono);color:var(--accent);margin-bottom:14px}
+.kicker::before{content:"## ";opacity:.6}
+.h{font:600 clamp(26px,7.4cqw,38px)/1.08 var(--serif);letter-spacing:-.03em}
+.h em{font-style:normal;color:var(--accent)}
+.sub{font:400 15px/1.5 var(--sans);color:var(--muted);margin-top:12px;max-width:34ch}
+.hand{font:400 12.5px/1.55 var(--mono);color:var(--muted)}
+.hand::before,.hl::before,.hnote::before{content:"// ";color:var(--accent)}
+.big{font:600 clamp(40px,13cqw,64px)/1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.unit{font:500 14px/1 var(--mono);color:var(--muted);margin-top:10px}
+.spacer{flex:1}
+.mark{background:linear-gradient(transparent 60%,var(--hl) 60%) no-repeat 0 0/0% 100%;padding:0 2px;color:var(--ink)}
+.on .mark{animation:mark .9s var(--ease) forwards;animation-delay:var(--d,.6s)}
+@keyframes mark{to{background-size:100% 100%}}
+
+/* entrance */
+.r{opacity:0;transform:translateY(12px)}
+.on .r{animation:rise .65s var(--ease) forwards;animation-delay:var(--d,0s)}
+@keyframes rise{to{opacity:1;transform:none}}
+.stamp{position:absolute;border:1px solid var(--accent);color:var(--accent);background:var(--bg);font:500 11px/1 var(--mono);
+  padding:6px 10px;border-radius:999px;opacity:0;transform:scale(.6)}
+.on .stamp{animation:badge .5s cubic-bezier(.3,1.6,.5,1) forwards;animation-delay:var(--d,1.2s)}
+@keyframes badge{to{opacity:1;transform:none}}
+
+/* cover */
+.cover .logo{font:700 clamp(40px,13cqw,62px)/.98 var(--serif);letter-spacing:-.045em}
+.cover .logo i{font-style:normal;color:var(--accent)}
+.term{margin-top:22px;border:1px solid var(--line);border-radius:8px;background:var(--subtle);font:400 12px/1.7 var(--mono);overflow:hidden}
+.term .bar3{display:flex;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.term .bar3 i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.term pre{padding:10px 12px;font:inherit;white-space:pre-wrap;color:var(--muted)}
+.term .cmd{color:var(--ink)}
+.term .cmd::before{content:"$ ";color:var(--accent)}
+.term .ok{color:var(--accent)}
+.type{display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;width:0}
+.on .type{animation:type 1s steps(20,end) forwards .4s}
+@keyframes type{to{width:var(--w)}}
+.caret{display:inline-block;width:7px;height:14px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.cover .startbtn{all:unset;cursor:pointer;margin-top:22px;align-self:flex-start;background:var(--ink);color:var(--bg);
+  font:600 14px/1 var(--sans);padding:13px 18px;border-radius:8px;display:flex;gap:10px;align-items:center;position:relative;z-index:15}
+.cover .startbtn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.cover .startbtn kbd{font:500 11px/1 var(--mono);opacity:.6}
+
+/* calendar */
+.cal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 14px;margin-top:14px}
+.mon b{display:block;font:500 9.5px/1 var(--mono);color:var(--muted);margin-bottom:5px}
+.mon .d{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.mon .d span{aspect-ratio:1;border-radius:2px;background:var(--g0);opacity:0;transform:scale(.2);outline:1px solid color-mix(in oklab,var(--ink) 4%,transparent);outline-offset:-1px}
+.mon .d span.x{background:transparent;outline:0}
+.on .mon .d span{animation:pop .4s var(--ease) forwards;animation-delay:var(--d)}
+@keyframes pop{to{opacity:1;transform:none}}
+.l1{background:var(--g1)!important}.l2{background:var(--g2)!important}.l3{background:var(--g3)!important}.l4{background:var(--g4)!important}
+.legend{display:flex;gap:3px;align-items:center;font:400 10px/1 var(--mono);color:var(--muted);margin-top:10px}
+.legend span{width:10px;height:10px;border-radius:2px}
+.statrow{display:flex;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.stat{flex:1;padding:10px 10px 8px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat b{display:block;font:600 22px/1 var(--mono);letter-spacing:-.03em}
+.stat small{font:400 11px/1.3 var(--sans);color:var(--muted)}
+
+/* day page */
+.daypage{border:1px solid var(--line);background:var(--subtle);border-radius:8px;padding:16px 16px 20px;margin-top:20px;position:relative}
+.daypage .date{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.daypage .date b{font:700 56px/1 var(--serif);letter-spacing:-.05em}
+.daypage .date span{font:500 11px/1.4 var(--mono);color:var(--muted)}
+.daypage .lines{margin-top:12px;font:400 13px/1.6 var(--mono);color:var(--ink);min-height:56px}
+
+/* ranked lists */
+.rank{list-style:none;margin-top:18px;display:flex;flex-direction:column}
+.rank li{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line2)}
+.rank .n{font:500 13px/1 var(--mono);color:var(--faint)}
+.rank li:first-child .n{color:var(--accent);font-size:16px}
+.rank .t{font:600 15px/1.2 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .t small{display:block;font:400 12px/1.3 var(--sans);color:var(--muted);margin-top:2px}
+.rank .v{font:500 12px/1 var(--mono);color:var(--muted);text-align:right}
+.rank li:first-child{padding:14px 0}
+.rank li:first-child .t{font:600 24px/1.1 var(--serif);letter-spacing:-.03em}
+
+/* bars */
+.hbars{display:flex;flex-direction:column;gap:14px;margin-top:22px}
+.hb .lab{display:flex;justify-content:space-between;font:600 13px/1 var(--sans);margin-bottom:6px}
+.hb .lab span{font:400 12px/1 var(--mono);color:var(--muted)}
+.hb .track{height:20px;background:var(--line2);border-radius:4px;overflow:hidden}
+.hb .fill{height:100%;width:0;border-radius:4px;background:var(--g3)}
+.on .hb .fill{transition:width 1.2s var(--ease);transition-delay:var(--d)}
+.hb .hnote{font:400 11px/1.4 var(--mono);color:var(--muted);margin-top:6px}
+
+/* clock */
+.clockwrap{display:grid;place-items:center;margin:14px 0 6px;position:relative}
+.clockwrap svg{width:min(100%,290px);overflow:visible}
+.clockwrap .spoke{transform-box:fill-box;transform-origin:center bottom;transform:scaleY(0)}
+.on .clockwrap .spoke{animation:grow .8s var(--ease) forwards;animation-delay:var(--d)}
+@keyframes grow{to{transform:scaleY(1)}}
+
+/* theme cards */
+.stickers{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.sticker{background:var(--subtle);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:grid;grid-template-columns:28px 1fr;gap:10px}
+.sticker .e{font-size:18px;line-height:1.2}
+.sticker b{font:600 14px/1.25 var(--sans)}
+.sticker p{font:400 12.5px/1.45 var(--sans);color:var(--muted);margin-top:3px}
+
+/* months */
+.months{margin-top:14px;display:flex;flex-direction:column}
+.months .row{display:grid;grid-template-columns:30px 54px 1fr;gap:8px;align-items:center;padding:var(--rowpad,6px) 0;border-bottom:1px solid var(--line2)}
+.months .m{font:500 10px/1 var(--mono);color:var(--muted)}
+.months .mb{height:8px;border-radius:4px;background:var(--g3);width:0}
+.on .months .mb{transition:width .9s var(--ease);transition-delay:var(--d)}
+.months .hl{font:400 11.5px/1.4 var(--mono);color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* persona */
+.persona{margin-top:auto;margin-bottom:auto}
+.persona .title{font:700 clamp(34px,10.5cqw,50px)/1 var(--serif);letter-spacing:-.045em}
+.persona .title em{color:var(--accent);font-style:normal}
+.notes{display:flex;flex-direction:column;gap:8px;margin-top:22px}
+.note{background:var(--subtle);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;font:400 12px/1.55 var(--mono);color:var(--ink)}
+
+/* summary */
+.card{margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--subtle);padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:16px 14px;position:relative}
+.card .full{grid-column:1/-1}
+.card small{display:block;font:500 10px/1 var(--mono);color:var(--muted);margin-bottom:6px}
+.card b{font:600 22px/1.05 var(--mono);letter-spacing:-.03em}
+.card .s{font:600 20px/1.1 var(--serif);letter-spacing:-.03em}
+.card ol{list-style:none;font:600 12.5px/1.6 var(--sans)}
+.card ol li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card ol li span{color:var(--faint);font-family:var(--mono);margin-right:6px}
+.minical{display:grid;grid-template-columns:repeat(53,1fr);grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:1.5px}
+.minical span{aspect-ratio:1;border-radius:1px;background:var(--g0)}
+.actions{display:flex;gap:8px;margin-top:14px;position:relative;z-index:15}
+.pill{all:unset;cursor:pointer;font:600 13px/1 var(--sans);padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.pill:hover{background:var(--subtle)}
+.pill.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.url{font:400 11px/1 var(--mono);color:var(--muted);margin-top:12px}
+.paused .bar i{opacity:.5}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-live="polite">
+  <div class="bars" id="bars"></div>
+  <div class="top">
+    <span class="brand">token<b>wrapped</b> · <span id="yr"></span></span>
+    <span class="btns">
+      <button class="icon" id="accentBtn" aria-label="Change accent color" title="Accent color"><span class="dot"></span></button>
+      <button class="icon" id="themeBtn" aria-label="Toggle light or dark" title="Light / dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></svg></button>
+      <button class="icon" id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg></button>
+      <button class="icon" id="muteBtn" aria-label="Mute music"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 6h2l3-3v10L5 10H3z" fill="currentColor"/><path id="wave" d="M11 5.5c1 .8 1 4.2 0 5M13 4c2 1.6 2 6.4 0 8"/></svg></button>
+    </span>
+  </div>
+  <div class="tap"><div class="prev" id="tapPrev"></div><div id="tapNext"></div></div>
+  <div id="slides"></div>
+</main>
+
+<script type="application/json" id="tw-data">__TW_DATA__</script>
+<script>
+(() => {
+"use strict";
+const DATA = JSON.parse(document.getElementById("tw-data").textContent);
+const S = DATA.stats, I = DATA.insights || {}, URL_ = DATA.url || "";
+const $ = (s, r = document) => r.querySelector(s);
+
+/* ---------- tiny DOM helper: text only, never innerHTML from data ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") for (const [p, val] of Object.entries(v)) el.style.setProperty(p, val);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+const svg = (tag, attrs) => { const el = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v); return el; };
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const compact = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(0) + "K" : String(Math.round(n));
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const hourLabel = (hr) => `${(hr % 12) || 12}${hr < 12 ? "am" : "pm"}`;
+const d = (s) => ({ "--d": s + "s" });
+const R = (cls, delay, ...kids) => h("div", { class: "r " + (cls || ""), style: d(delay) }, ...kids);
+$("#yr").textContent = S.year;
+
+/* ---------- slides ---------- */
+const slides = [];
+const add = (opts, build) => slides.push({ dur: 7000, mood: 0, ...opts, build });
+
+add({ id: "cover", dur: 0, mood: 0 }, () => {
+  const cmd = `npx tokenwrapped --year ${S.year}`;
+  const agents = S.sources.map((s) => s.label).join(", ");
+  return [
+    h("div", { class: "spacer" }),
+    R("kicker", .1, S.name ? `${S.name}'s year` : "your year, wrapped"),
+    R("logo", .2, "a year", h("br"), "in ", h("i", {}, "tokens")),
+    R("sub", .4, I.openingLine || "Every agent. Every model. Every “just one more prompt.”"),
+    R("term", .5,
+      h("div", { class: "bar3" }, h("i"), h("i"), h("i")),
+      h("pre", {},
+        h("span", { class: "cmd" }, h("span", { class: "type", style: { "--w": cmd.length + "ch" } }, cmd)), "\n",
+        R("", 1.5, h("span", { class: "ok" }, "✓ "), `read ${fmt(S.totals.sessions)} sessions · ${agents}`),
+        R("", 1.8, h("span", { class: "ok" }, "✓ "), `${compact(S.totals.tokens)} tokens · ${S.totals.activeDays} active days`),
+        R("", 2.1, h("span", { class: "ok" }, "→ "), "ready", h("span", { class: "caret" })))),
+    h("button", { class: "startbtn r", style: d(1.2), id: "startBtn" }, "Play my year", h("kbd", {}, "↵")),
+    h("div", { class: "spacer" }),
+  ];
+});
+
+add({ id: "total", mood: 1 }, () => [
+  R("kicker", 0, "Total tokens"),
+  R("h", .1, "This year, you and your agents moved"),
+  h("div", { class: "spacer" }),
+  R("", .4, h("div", { class: "big", "data-count": S.totals.tokens,
+    style: { "font-size": `min(64px, calc((100cqw - 96px) / ${(fmt(S.totals.tokens).length * 0.6).toFixed(2)}))` } }, "0")),
+  R("unit", .6, "tokens"),
+  h("div", { class: "spacer" }),
+  R("sub", 1.4, "Your agents wrote ", h("span", { class: "mark", style: d(2) }, `${fmt(S.totals.wordsWritten)} words`), ` back to you. That’s about ${S.totals.novels >= 1 ? S.totals.novels + " novels" : "a novella"}.`),
+  R("hand", 2.4, `${Math.round(S.totals.cacheRate * 100)}% came straight from cache`),
+  h("div", { class: "stamp", style: { right: "26px", top: "40%", "--d": "2.8s" } }, `${fmt(S.totals.prompts)} prompts`),
+]);
+
+add({ id: "calendar", dur: 8500, mood: 1 }, () => {
+  const vals = Object.values(S.daily); const max = Math.max(1, ...vals);
+  const q = vals.slice().sort((a, b) => a - b), qq = (p) => q[Math.floor(p * (q.length - 1))] || 0;
+  const t = [qq(.25), qq(.5), qq(.8)];
+  const level = (v) => !v ? 0 : v <= t[0] ? 1 : v <= t[1] ? 2 : v <= t[2] ? 3 : 4;
+  const cal = h("div", { class: "cal" });
+  for (let m = 0; m < 12; m++) {
+    const first = new Date(S.year, m, 1).getDay(), len = new Date(S.year, m + 1, 0).getDate();
+    const grid = h("div", { class: "d" });
+    for (let i = 0; i < first; i++) grid.append(h("span", { class: "x" }));
+    for (let day = 1; day <= len; day++) {
+      const key = `${S.year}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      const lv = level(S.daily[key] || 0);
+      grid.append(h("span", { class: lv ? "l" + lv : null, style: d((0.25 + m * 0.09 + day * 0.012).toFixed(3)), title: key }));
+    }
+    cal.append(h("div", { class: "mon" }, h("b", {}, MONTHS[m]), grid));
+  }
+  return [
+    R("kicker", 0, "Your contribution graph"),
+    R("h", .1, h("em", {}, S.totals.activeDays), " days you showed up"),
+    cal,
+    R("legend", 1.6, "less", ...[0, 1, 2, 3, 4].map((l) => h("span", { style: { background: `var(--g${l})` } })), "more"),
+    h("div", { class: "spacer" }),
+    R("statrow", 1.8,
+      h("div", { class: "stat" }, h("b", {}, S.totals.longestStreak), h("small", {}, "day streak")),
+      h("div", { class: "stat" }, h("b", {}, S.totals.sessions), h("small", {}, "sessions")),
+      h("div", { class: "stat" }, h("b", {}, compact(S.totals.toolCalls)), h("small", {}, "tool calls"))),
+  ];
+});
+
+if (S.biggestDay) add({ id: "bigday", mood: 2 }, () => {
+  const bd = S.biggestDay, dt = new Date(bd.date + "T12:00:00");
+  return [
+    R("kicker", 0, "Your biggest day"),
+    R("h", .1, "One day, ", h("em", {}, compact(bd.tokens)), " tokens."),
+    R("daypage", .4,
+      h("div", { class: "date" }, h("b", {}, dt.getDate()), h("span", {}, MONTHS[dt.getMonth()], h("br"), DAYS[dt.getDay()])),
+      h("div", { class: "lines" }, I.biggestDay || (bd.project ? `Deep in ${bd.project}.` : "Heads down. Shipping.")),
+      h("div", { class: "stamp", style: { right: "14px", bottom: "-14px", "--d": "1.4s" } }, "record"),
+    ),
+    h("div", { class: "spacer" }),
+    R("statrow", 1, h("div", { class: "stat" }, h("b", {}, bd.prompts), h("small", {}, "prompts")),
+      h("div", { class: "stat" }, h("b", {}, bd.sessions), h("small", {}, "sessions")),
+      S.longestSession ? h("div", { class: "stat" }, h("b", {}, S.longestSession.hours + "h"), h("small", {}, "longest session")) : null),
+  ];
+});
+
+if (S.sources.length) add({ id: "agents", mood: 2 }, () => {
+  const known = S.sources.filter((s) => s.tokensKnown), tot = known.reduce((a, s) => a + s.tokens, 0) || 1;
+  const top = known[0];
+  return [
+    R("kicker", 0, "Your agent lineup"),
+    R("h", .1, S.sources.length > 1 ? h("span", {}, "You played the field. ", h("em", {}, top?.label), " got the most love.") : h("span", {}, "Loyal to ", h("em", {}, top?.label || S.sources[0].label), ".")),
+    h("div", { class: "hbars" }, ...S.sources.map((s, i) => {
+      const pct = s.tokensKnown ? s.tokens / tot * 100 : 0;
+      return R("hb", .4 + i * .15,
+        h("div", { class: "lab" }, s.label, h("span", {}, s.tokensKnown ? `${Math.round(pct)}% · ${compact(s.tokens)}` : `${s.sessions} sessions`)),
+        h("div", { class: "track" }, h("div", { class: "fill", "data-w": Math.max(pct, s.tokensKnown ? 1.5 : 0) + "%", style: { "--d": (.6 + i * .15) + "s", background: i ? `var(--g${Math.max(1, 3 - i)})` : "var(--g4)" } })),
+        s.tokensKnown ? null : h("div", { class: "hnote" }, `${s.sessions} conversations · tokens not tracked locally`));
+    })),
+  ];
+});
+
+if (S.models.length) add({ id: "models", mood: 3 }, () => [
+  R("kicker", 0, "Top models"),
+  R("h", .1, "Your most-played ", h("em", {}, "models")),
+  h("ol", { class: "rank" }, ...S.models.slice(0, 5).map((m, i) => h("li", { class: "r", style: d(.3 + i * .18) },
+    h("span", { class: "n" }, i + 1), h("span", { class: "t" }, m.label, h("small", {}, m.provider)), h("span", { class: "v" }, compact(m.tokens))))),
+  h("div", { class: "spacer" }),
+  S.providers.length > 1 ? R("hand g", 1.6, `${S.providers.length} labs, ${S.totals.models} models. Very multi-model of you.`) : null,
+]);
+
+add({ id: "clock", mood: 4 }, () => {
+  const max = Math.max(1, ...S.hours), s = svg("svg", { viewBox: "-150 -150 300 300" });
+  s.append(svg("circle", { r: 46, fill: "none", stroke: "var(--rule)" }));
+  for (let hr = 0; hr < 24; hr++) {
+    const len = 6 + (S.hours[hr] / max) * 92, a = hr * 15;
+    const g = svg("g", { transform: `rotate(${a})` });
+    const r = svg("rect", { class: "spoke", x: -4.5, y: -(52 + len), width: 9, height: len, rx: 4.5,
+      fill: hr === S.clock.peakHour ? "var(--g4)" : S.hours[hr] / max > .5 ? "var(--g3)" : "var(--g1)", style: `--d:${(.3 + hr * .04).toFixed(2)}s` });
+    g.append(r); s.append(g);
+    if (hr % 6 === 0) { const t = svg("text", { x: Math.sin(a * Math.PI / 180) * 30, y: -Math.cos(a * Math.PI / 180) * 30 + 4, "text-anchor": "middle", "font-size": 9, "font-family": "JetBrains Mono", fill: "var(--muted)" }); t.textContent = hourLabel(hr); s.append(t); }
+  }
+  return [
+    R("kicker", 0, "When you prompt"),
+    R("h", .1, "You’re a ", h("em", {}, S.clock.type.toLowerCase()), "."),
+    R("clockwrap", .2, s),
+    R("sub", 1.4, `Peak hour: `, h("span", { class: "mark", style: d(2) }, hourLabel(S.clock.peakHour)), `. ${Math.round(S.clock.nightShare * 100)}% of prompts after 10pm, ${Math.round(S.clock.weekendShare * 100)}% on weekends.`),
+  ];
+});
+
+if (S.projects.length) add({ id: "projects", mood: 3 }, () => [
+  R("kicker", 0, "Top projects"),
+  R("h", .1, "Where the tokens ", h("em", {}, "went")),
+  h("ol", { class: "rank" }, ...S.projects.slice(0, 5).map((p, i) => {
+    const li = h("li", { class: "r", style: d(.3 + i * .18) },
+      h("span", { class: "n" }, i + 1), h("span", { class: "t" }, p.name, h("small", {}, `${p.days} days · ${p.sessions} sessions`)), h("span", { class: "v" }, compact(p.tokens)));
+    return li;
+  })),
+  h("div", { class: "spacer" }),
+  S.totals.projects > 1 ? R("hand g", 1.4, `${S.totals.projects} projects touched this year. Commitment issues? Never.`) : null,
+]);
+
+if (S.tools.length) add({ id: "tools", mood: 2 }, () => {
+  const max = S.tools[0].calls;
+  return [
+    R("kicker", 0, "On repeat"),
+    R("h", .1, "Your agents’ most-played ", h("em", {}, "tools")),
+    h("div", { class: "hbars" }, ...S.tools.slice(0, 5).map((t, i) => R("hb", .3 + i * .14,
+      h("div", { class: "lab" }, t.name, h("span", {}, `${fmt(t.calls)} plays`)),
+      h("div", { class: "track" }, h("div", { class: "fill", "data-w": (t.calls / max * 100) + "%", style: { "--d": (.5 + i * .14) + "s", background: i ? "var(--g2)" : "var(--g4)" } }))))),
+    h("div", { class: "spacer" }),
+    R("hand", 1.6, `${fmt(S.totals.toolCalls)} tool calls in total. Busy little agents.`),
+  ];
+});
+
+if (I.themes?.length) add({ id: "themes", mood: 3, dur: 8000 }, () => [
+  R("kicker", 0, "What you built"),
+  R("h", .1, "Your year, in ", h("em", {}, "themes")),
+  h("div", { class: "stickers" }, ...I.themes.slice(0, 4).map((t, i) => h("div", { class: "sticker r", style: { "--d": (.35 + i * .2) + "s", "--rot": `${[-1.2, .8, -.5, 1.1, -.9][i]}deg` } },
+    h("span", { class: "e" }, t.emoji || "✦"), h("div", {}, h("b", {}, t.label), h("p", {}, t.blurb))))),
+]);
+
+add({ id: "months", mood: 1, dur: 8500 }, () => {
+  const max = Math.max(1, ...S.months), byM = Object.fromEntries((I.months || []).map((m) => [m.month, m.headline]));
+  // only the stretch of the year with activity (at least 3 months), so a late start doesn't read as a blank page
+  const act = S.months.map((v, i) => (v || byM[i + 1] ? i : -1)).filter((i) => i >= 0);
+  let lo = act.length ? act[0] : 0, hi = act.length ? act[act.length - 1] : 11;
+  while (hi - lo < 2) hi < 11 ? hi++ : lo--;
+  const span = S.months.map((v, i) => [v, i]).slice(lo, hi + 1);
+  return [
+    R("kicker", 0, "Month by month"),
+    R("h", .1, "The ", h("em", {}, "index"), " page"),
+    h("div", { class: "months", style: span.length < 7 ? { "--rowpad": "12px" } : null }, ...span.map(([v, i], k) => R("row", .25 + k * .07,
+      h("span", { class: "m" }, MONTHS[i].toUpperCase()),
+      h("div", {}, h("div", { class: "mb", "data-w": (v / max * 100) + "%", style: { "--d": (.4 + k * .07) + "s", opacity: v ? 1 : .25 } })),
+      h("span", { class: "hl" }, byM[i + 1] || (v ? compact(v) + " tokens" : "—"))))),
+  ];
+});
+
+add({ id: "persona", mood: 4, dur: 8500 }, () => {
+  const title = I.persona?.title || `The ${S.clock.type}`;
+  const words = title.split(" "), last = words.pop();
+  const facts = I.funFacts?.length ? I.funFacts : [
+    `${fmt(S.totals.prompts)} prompts. You never ran out of things to ask.`,
+    S.longestSession ? `Your longest session ran ${S.longestSession.hours} hours.` : null,
+    `${S.totals.longestStreak} days in a row. Unbroken.`].filter(Boolean);
+  return [
+    R("kicker", 0, "Your AI personality"),
+    h("div", { class: "persona" },
+      R("title", .3, words.join(" ") + " ", h("em", {}, last)),
+      R("sub", .8, I.persona?.line || "You treat agents like teammates: early, often, and at odd hours."),
+      h("div", { class: "notes" }, ...facts.map((f, i) => h("div", { class: "note r", style: { "--d": (1.3 + i * .3) + "s", "--rot": `${[-1.5, 1, -.6][i]}deg` } }, f)))),
+  ];
+});
+
+add({ id: "summary", dur: 0, mood: 0 }, () => {
+  const mini = h("div", { class: "minical" });
+  const jan1 = new Date(S.year, 0, 1), start = new Date(jan1); start.setDate(1 - jan1.getDay());
+  const vals = Object.values(S.daily).sort((a, b) => a - b), q = (p) => vals[Math.floor(p * (vals.length - 1))] || 0;
+  for (let i = 0; i < 371; i++) {
+    const dt = new Date(start); dt.setDate(start.getDate() + i);
+    const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    const v = dt.getFullYear() === S.year ? S.daily[key] || 0 : -1;
+    mini.append(h("span", { style: v < 0 ? { opacity: 0 } : v ? { background: `var(--g${v <= q(.25) ? 1 : v <= q(.5) ? 2 : v <= q(.8) ? 3 : 4})` } : null }));
+  }
+  const share = async () => {
+    const link = URL_ || location.href;
+    try { if (navigator.share) await navigator.share({ title: "my tokenwrapped", url: link }); else { await navigator.clipboard.writeText(link); shareBtn.textContent = "Link copied"; } } catch {}
+  };
+  const shareBtn = h("button", { class: "pill dark", onclick: (e) => { e.stopPropagation(); share(); } }, "Share");
+  return [
+    R("kicker", 0, `${S.name ? S.name + "'s " : ""}${S.year} in tokens`),
+    R("card", .15,
+      h("div", { class: "full" }, h("small", {}, "Personality"), h("span", { class: "s" }, I.persona?.title || `The ${S.clock.type}`)),
+      h("div", {}, h("small", {}, "Tokens"), h("b", {}, compact(S.totals.tokens))),
+      h("div", {}, h("small", {}, "Active days"), h("b", {}, S.totals.activeDays)),
+      h("div", {}, h("small", {}, "Top models"), h("ol", {}, ...S.models.slice(0, 3).map((m, i) => h("li", {}, h("span", {}, i + 1), m.label)))),
+      h("div", {}, h("small", {}, "Top agents"), h("ol", {}, ...S.sources.slice(0, 3).map((s, i) => h("li", {}, h("span", {}, i + 1), s.label)))),
+      h("div", { class: "full" }, mini),
+      h("div", { class: "stamp", style: { right: "10px", bottom: "-16px", background: "var(--paper)", "--d": "1s" } }, `${S.totals.longestStreak}-day streak`)),
+    R("hand g", .8, I.signoff || "Same time next year?"),
+    h("div", { class: "spacer" }),
+    R("actions", 1, shareBtn, h("button", { class: "pill", onclick: (e) => { e.stopPropagation(); go(0); } }, "Replay")),
+    R("url", 1.1, (URL_ || "tokenwrapped.com").replace(/^https?:\/\//, "")),
+    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → npx tokenwrapped")),
+  ];
+});
+
+/* ---------- mount ---------- */
+const root = $("#slides"), barsEl = $("#bars");
+slides.forEach((s, i) => {
+  s.el = h("section", { class: "slide " + s.id, "aria-label": s.id, "aria-hidden": "true" }, ...s.build());
+  root.append(s.el);
+  s.bar = h("i"); barsEl.append(h("div", { class: "bar" }, s.bar));
+});
+
+/* ---------- player ---------- */
+let cur = -1, t0 = 0, elapsed = 0, paused = false, raf = 0, started = false;
+function countUp(el) {
+  const target = +el.dataset.count, start = performance.now(), dur = 2200;
+  const step = (now) => { const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(target * e); if (p < 1 && slides[cur].el.contains(el)) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function go(i) {
+  i = Math.max(0, Math.min(slides.length - 1, i));
+  if (cur >= 0) { const o = slides[cur].el; o.classList.remove("on"); o.setAttribute("aria-hidden", "true");
+    o.querySelectorAll("[data-w]").forEach((f) => (f.style.width = "0")); }
+  cur = i; const s = slides[i];
+  // restart CSS animations
+  s.el.classList.remove("on"); void s.el.offsetWidth; s.el.classList.add("on"); s.el.setAttribute("aria-hidden", "false");
+  requestAnimationFrame(() => s.el.querySelectorAll("[data-w]").forEach((f) => (f.style.width = f.dataset.w)));
+  s.el.querySelectorAll("[data-count]").forEach(countUp);
+  slides.forEach((x, j) => (x.bar.style.width = j < i ? "100%" : "0%"));
+  elapsed = 0; t0 = performance.now();
+  Music.mood(s.mood);
+}
+function tick(now) {
+  const s = slides[cur];
+  if (!paused && s.dur) {
+    elapsed += now - t0;
+    s.bar.style.width = Math.min(100, (elapsed / s.dur) * 100) + "%";
+    if (elapsed >= s.dur) { if (cur < slides.length - 1) go(cur + 1); }
+  } else if (!s.dur && cur > 0) s.bar.style.width = "100%";
+  t0 = now; raf = requestAnimationFrame(tick);
+}
+function setPaused(p) { paused = p; $("#stage").classList.toggle("paused", p); $("#pauseBtn").setAttribute("aria-label", p ? "Play" : "Pause"); Music.pause(p); }
+function start() { if (started) return; started = true; Music.start(); go(1); }
+
+let holdT, held = false, manualPause = false; const stage = $("#stage");
+$("#tapNext").addEventListener("click", () => { if (held) return; cur === 0 ? start() : go(cur + 1); });
+$("#tapPrev").addEventListener("click", () => { if (held) return; go(cur - 1); });
+stage.addEventListener("pointerdown", (e) => { if (e.target.closest("button")) return; held = false;
+  holdT = setTimeout(() => { held = true; if (!paused) setPaused(true); }, 220); });
+stage.addEventListener("pointerup", () => { clearTimeout(holdT); if (held && !manualPause) setPaused(false); setTimeout(() => (held = false), 0); });
+$("#pauseBtn").addEventListener("click", (e) => { e.stopPropagation(); manualPause = !paused; setPaused(!paused); });
+$("#muteBtn").addEventListener("click", (e) => { e.stopPropagation(); const m = Music.toggleMute(); $("#wave").style.opacity = m ? 0 : 1; $("#muteBtn").setAttribute("aria-label", m ? "Unmute music" : "Mute music"); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "Enter") cur === 0 ? start() : go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+  else if (e.key === " ") { e.preventDefault(); manualPause = !paused; setPaused(!paused); }
+});
+$("#startBtn").addEventListener("click", (e) => { e.stopPropagation(); start(); });
+
+/* ---------- generative lo-fi soundtrack (Web Audio, no files, no licensing) ---------- */
+const Music = (() => {
+  let ctx, master, filt, delay, playing = false, muted = false, mood = 0, nextT = 0, step = 0, timer;
+  try { muted = localStorage.getItem("tw-muted") === "1"; } catch {}
+  const BPM = 76, SIXT = 60 / BPM / 4;
+  // moods: chord progressions (midi roots + voicings) and density
+  const PROGS = [
+    [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]],   // Fmaj7 Em7 Dm7 Cmaj7
+    [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]],   // Am7 Fmaj7 Cmaj7 G7
+    [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [57, 60, 64, 67]],   // ii V I vi
+    [[52, 55, 59, 62], [57, 60, 64, 67], [50, 53, 57, 60], [55, 59, 62, 66]],
+    [[49, 53, 56, 60], [51, 54, 58, 61], [54, 58, 61, 65], [56, 60, 63, 67]],   // Db-ish, dreamy
+  ];
+  const PENTA = [0, 2, 4, 7, 9];
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  function init() {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = muted ? 0 : .0001;
+    filt = ctx.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 2400; filt.Q.value = .4;
+    delay = ctx.createDelay(1); delay.delayTime.value = SIXT * 3;
+    const fb = ctx.createGain(); fb.gain.value = .32; const wet = ctx.createGain(); wet.gain.value = .25;
+    delay.connect(fb).connect(delay); delay.connect(wet).connect(filt);
+    filt.connect(master).connect(ctx.destination);
+    // vinyl crackle bed
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() < .0009 ? (Math.random() - .5) * .7 : (Math.random() - .5) * .012;
+    const n = ctx.createBufferSource(); n.buffer = buf; n.loop = true; const ng = ctx.createGain(); ng.gain.value = .5; n.connect(ng).connect(filt); n.start();
+  }
+  function voice(freq, t, dur, { type = "triangle", gain = .05, attack = .02, dest = filt, detune = 0 } = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq; o.detune.value = detune;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(dest); o.start(t); o.stop(t + dur + .05);
+    return g;
+  }
+  function kick(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + .18);
+    g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.001, t + .32); o.connect(g).connect(filt); o.start(t); o.stop(t + .35); }
+  function hat(t, v) { const b = ctx.createBuffer(1, ctx.sampleRate * .05, ctx.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = 7000;
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .045); s.connect(f).connect(g).connect(filt); s.start(t); }
+  function schedule() {
+    while (nextT < ctx.currentTime + .25) {
+      const prog = PROGS[mood % PROGS.length], bar = Math.floor(step / 16) % 4, s16 = step % 16, chord = prog[bar];
+      const swing = s16 % 2 ? SIXT * .18 : 0, t = nextT + swing;
+      if (s16 === 0) { chord.forEach((m, i) => { voice(hz(m), t, SIXT * 15, { gain: .022, attack: .25, detune: i % 2 ? 6 : -6 }); });
+        voice(hz(chord[0] - 12), t, SIXT * 7, { type: "sine", gain: .09, attack: .01 }); }
+      if (s16 === 10) voice(hz(chord[0] - 12), t, SIXT * 5, { type: "sine", gain: .06, attack: .01 });
+      if (mood > 0 && (s16 === 0 || s16 === 8 || (mood > 2 && s16 === 11))) kick(t);
+      if (mood > 0 && s16 % 2 === 0) hat(t, s16 % 4 === 2 ? .05 : .022);
+      if (mood > 1 && s16 % 2 === 0 && Math.random() < (mood > 3 ? .5 : .32)) {
+        const root = chord[0] + 12, note = root + PENTA[(Math.random() * 5) | 0] + (Math.random() < .3 ? 12 : 0);
+        const g = voice(hz(note), t, .6, { type: "sine", gain: .045, attack: .005 }); g.connect(delay);
+      }
+      nextT += SIXT; step++;
+    }
+  }
+  return {
+    start() { if (playing) return; try { if (!ctx) init(); ctx.resume(); } catch { return; } playing = true; nextT = ctx.currentTime + .05;
+      if (!muted) master.gain.exponentialRampToValueAtTime(.9, ctx.currentTime + 2.5); timer = setInterval(schedule, 60); },
+    mood(m) { mood = m; if (ctx) filt.frequency.setTargetAtTime(1500 + m * 450, ctx.currentTime, .8); },
+    pause(p) { if (!ctx || muted) return; master.gain.setTargetAtTime(p ? .0001 : .9, ctx.currentTime, .3); },
+    toggleMute() { muted = !muted; try { localStorage.setItem("tw-muted", muted ? "1" : "0"); } catch {} if (ctx) master.gain.setTargetAtTime(muted ? .0001 : .9, ctx.currentTime, .2); return muted; },
+    isMuted: () => muted,
+  };
+})();
+if (Music.isMuted()) $("#wave").style.opacity = 0;
+
+/* ---------- theme: system light/dark by default, toggle overrides; accent set by creator, cyclable by viewer ---------- */
+const ACCENTS = ["green", "blue", "purple", "orange", "pink", "mono"];
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const rootEl = document.documentElement;
+const initialAccent = ACCENTS.includes(DATA.theme?.accent) ? DATA.theme.accent : "green";
+rootEl.dataset.accent = ACCENTS.includes(store.get("tw-accent")) ? store.get("tw-accent") : initialAccent;
+const savedTheme = store.get("tw-theme"); if (savedTheme === "light" || savedTheme === "dark") rootEl.dataset.theme = savedTheme;
+const isDark = () => rootEl.dataset.theme ? rootEl.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+$("#themeBtn").addEventListener("click", (e) => { e.stopPropagation(); rootEl.dataset.theme = isDark() ? "light" : "dark"; store.set("tw-theme", rootEl.dataset.theme); });
+$("#accentBtn").addEventListener("click", (e) => { e.stopPropagation();
+  const next = ACCENTS[(ACCENTS.indexOf(rootEl.dataset.accent) + 1) % ACCENTS.length]; rootEl.dataset.accent = next; store.set("tw-accent", next); });
+
+// #3 deep-links to a slide (handy for design review + OG screenshots); #3p also pauses there.
+const hm = location.hash.match(/^#(\d+)(p?)$/);
+if (hm) { started = true; go(+hm[1]); if (hm[2]) setPaused(true); } else go(0);
+raf = requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

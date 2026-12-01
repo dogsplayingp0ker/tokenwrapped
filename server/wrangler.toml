@@ -1,0 +1,26 @@
+name = "tokenwrapped"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Serve the HTML templates as string imports.
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+# Uncomment once tokenwrapped.com is an active zone on this Cloudflare account:
+# routes = [
+#   { pattern = "tokenwrapped.com", custom_domain = true },
+#   { pattern = "www.tokenwrapped.com", custom_domain = true },
+# ]
+
+[[kv_namespaces]]
+binding = "WRAPS"
+id = "28a081b93f704e51beeaa2e5d57951bd"
+
+# 5 publishes per minute per IP.
+[[ratelimits]]
+name = "PUBLISH_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60

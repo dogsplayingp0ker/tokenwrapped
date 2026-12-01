@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tokenwrapped — your year with AI agents, wrapped</title>
+<meta name="description" content="Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share. Runs locally.">
+<meta property="og:title" content="tokenwrapped — your year with AI agents, wrapped">
+<meta property="og:description" content="Run npx tokenwrapped. Every token, model and late-night prompt, turned into a story you can share.">
+<meta property="og:url" content="https://tokenwrapped.com">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='6' height='6' rx='1.5' fill='%2340c463'/><rect x='9' y='1' width='6' height='6' rx='1.5' fill='%239be9a8'/><rect x='1' y='9' width='6' height='6' rx='1.5' fill='%23216e39'/><rect x='9' y='9' width='6' height='6' rx='1.5' fill='%2330a14e'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --subtle:#f6f8fa; --line:#d0d7de; --line2:#eaeef2;
+  --ink:#1f2328; --muted:#59636e; --faint:#8c959f; --accent:#1a7f37; --g0:#ebedf0;
+  --serif:"Inter Tight",Inter,system-ui,sans-serif; --sans:Inter,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1117; --subtle:#161b22; --line:#30363d; --line2:#21262d; --ink:#e6edf3; --muted:#9198a1; --faint:#656c76; --accent:#3fb950; --g0:#161b22; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1117; --subtle:#161b22; --line:#30363d; --line2:#21262d; --ink:#e6edf3; --muted:#9198a1; --faint:#656c76; --accent:#3fb950; --g0:#161b22; color-scheme:dark}
+:root{--g1:#9be9a8;--g2:#40c463;--g3:#30a14e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--g1:#0e4429;--g2:#006d32;--g3:#26a641}}
+:root[data-theme="dark"]{--g1:#0e4429;--g2:#006d32;--g3:#26a641}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line2)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font:600 15px/1 var(--mono);text-decoration:none}.logo b{color:var(--accent);font-weight:600}
+nav{display:flex;align-items:center;gap:4px}
+nav a,nav button{all:unset;cursor:pointer;font:500 14px/1 var(--sans);color:var(--muted);padding:8px 10px;border-radius:6px}
+nav a:hover,nav button:hover{background:var(--subtle);color:var(--ink)}
+nav a:focus-visible,nav button:focus-visible,.copy:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav svg{width:16px;height:16px;display:block}
+
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding:72px 0 64px}
+.kicker{font:500 13px/1 var(--mono);color:var(--accent);margin-bottom:18px}
+.kicker::before{content:"## ";opacity:.6}
+h1{font:700 clamp(40px,6.4vw,64px)/1.02 var(--serif);letter-spacing:-.045em}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:18px;color:var(--muted);margin-top:20px;max-width:34em}
+.cmd{display:flex;align-items:center;gap:12px;margin-top:32px;border:1px solid var(--line);background:var(--subtle);border-radius:10px;padding:6px 6px 6px 16px;max-width:420px}
+.cmd code{font:500 16px/1 var(--mono);flex:1;white-space:nowrap}
+.cmd code::before{content:"$ ";color:var(--accent)}
+.copy{all:unset;cursor:pointer;font:600 13px/1 var(--sans);background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:7px}
+.note{font:400 13px/1.6 var(--mono);color:var(--muted);margin-top:12px}
+.note::before{content:"// ";color:var(--accent)}
+.row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.btn{font:600 14px/1 var(--sans);text-decoration:none;padding:11px 15px;border-radius:8px;border:1px solid var(--line)}
+.btn:hover{background:var(--subtle)}
+.phone{justify-self:center;width:300px;aspect-ratio:9/16;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--subtle)}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+
+section{padding:56px 0;border-top:1px solid var(--line2)}
+h2{font:700 30px/1.1 var(--serif);letter-spacing:-.035em;margin-bottom:24px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.step{border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--subtle)}
+.step .n{font:500 12px/1 var(--mono);color:var(--accent)}
+.step h3{font:600 17px/1.3 var(--sans);margin:10px 0 6px}
+.step p{font-size:14.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:500 13px/1 var(--mono);border:1px solid var(--line);border-radius:999px;padding:9px 13px}
+.chip small{color:var(--faint);font-size:11px;margin-left:6px}
+.priv{display:grid;grid-template-columns:1fr 1fr;gap:10px 32px}
+.priv p{font:400 14px/1.65 var(--mono);color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line2)}
+.priv p b{color:var(--ink);font-weight:600}
+.priv p::before{content:"// ";color:var(--accent)}
+pre.tip{margin-top:20px;font:400 13px/1.7 var(--mono);background:var(--subtle);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;color:var(--muted)}
+pre.tip b{color:var(--ink);font-weight:500}
+.heat{display:grid;grid-template-columns:repeat(26,1fr);gap:3px;max-width:420px;margin-top:28px}
+.heat i{aspect-ratio:1;border-radius:2px;background:var(--g0)}
+footer{border-top:1px solid var(--line2);padding:28px 0 40px;font:400 13px/1.7 var(--mono);color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{text-decoration:none;color:var(--ink)}
+@media (max-width:820px){
+  .hero{grid-template-columns:1fr;padding:44px 0 40px;gap:40px}
+  .steps,.priv{grid-template-columns:1fr}
+  .cmd{max-width:none}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="/">token<b>wrapped</b></a>
+  <nav>
+    <a href="/demo">Demo</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://github.com/itspsneha/tokenwrapped" rel="noopener">GitHub</a>
+    <button id="themeBtn" aria-label="Toggle light or dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></svg></button>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <div class="kicker">your year in tokens</div>
+      <h1>Your year with AI agents, <em>wrapped.</em></h1>
+      <p class="lede">Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share.</p>
+      <div class="cmd"><code id="cmdText">npx tokenwrapped</code><button class="copy" id="copyBtn">Copy</button></div>
+      <p class="note">runs on your machine · Node 22+ · about a minute</p>
+      <div class="row"><a class="btn" href="/demo">See a demo →</a><a class="btn" href="https://github.com/itspsneha/tokenwrapped" rel="noopener">Read the code</a></div>
+      <div class="heat" id="heat" aria-hidden="true"></div>
+    </div>
+    <div class="phone"><iframe src="/demo" title="tokenwrapped demo story" loading="lazy"></iframe></div>
+  </div>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><h3>Reads your transcripts, locally</h3><p>Every agent already keeps its history on your machine. tokenwrapped counts tokens, models, days, hours and tools straight from those files.</p></div>
+      <div class="step"><span class="n">02</span><h3>Your own agent writes the story</h3><p>Whichever you have (Claude Code, Codex or Gemini) reads short, cleaned-up session openers and writes your themes, month notes and persona.</p></div>
+      <div class="step"><span class="n">03</span><h3>Share a link if you want</h3><p>Preview it locally first. <code>npx tokenwrapped publish</code> gives you a link like tokenwrapped.com/alex-2026. Delete it anytime.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Works with</h2>
+    <div class="chips">
+      <span class="chip">Claude Code</span><span class="chip">Codex</span><span class="chip">Cursor</span><span class="chip">Gemini CLI</span><span class="chip">Antigravity<small>sessions</small></span>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <div class="priv">
+      <p><b>Transcripts never leave your machine.</b> Counting happens locally, in plain JavaScript you can read.</p>
+      <p><b>The story comes from your own agent</b>, signed in as you. It sees at most 500 short session openers, with emails, URLs, file paths and keys removed.</p>
+      <p><b>Publishing uploads only numbers and a few short sentences.</b> The CLI shows you every word before anything leaves, and asks first.</p>
+      <p><b>Sensitive topics are filtered out</b>, like job hunting, health and money. Project names that look private are hidden too.</p>
+      <p><b>Delete anytime</b> with <code>npx tokenwrapped unpublish</code>. No accounts, no tracking, no cookies.</p>
+      <p><b>Takedown or abuse reports:</b> <a href="mailto:itspsneha@gmail.com">itspsneha@gmail.com</a></p>
+    </div>
+    <pre class="tip">// tip: Claude Code deletes transcripts after 30 days by default.
+// add this to <b>~/.claude/settings.json</b> so next year's wrapped has the whole year:
+<b>{ "cleanupPeriodDays": 400 }</b></pre>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <span>tokenwrapped · open source · MIT</span>
+  <span><a href="https://github.com/itspsneha/tokenwrapped" rel="noopener">github</a> · <a href="mailto:itspsneha@gmail.com">contact</a></span>
+</div></footer>
+
+<script>
+(() => {
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("tw-theme"); if (t === "light" || t === "dark") root.dataset.theme = t; } catch {}
+  const dark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    root.dataset.theme = dark() ? "light" : "dark";
+    try { localStorage.setItem("tw-theme", root.dataset.theme); } catch {}
+  });
+  const btn = document.getElementById("copyBtn");
+  btn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText("npx tokenwrapped"); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1600); } catch {}
+  });
+  // decorative contribution strip
+  const heat = document.getElementById("heat");
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26 * 4; i++) {
+    const v = rnd() * (0.4 + (i % 26) / 30), el = document.createElement("i");
+    if (v > .3) el.style.background = `var(--g${v > .95 ? "3" : v > .7 ? "2" : "1"})`;
+    if (v > 1.1) el.style.background = "var(--accent)";
+    heat.append(el);
+  }
+})();
+</script>
+</body>
+</html>

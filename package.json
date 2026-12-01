@@ -1,0 +1,40 @@
+{
+  "name": "tokenwrapped",
+  "version": "0.1.0",
+  "description": "Your year in tokens \u2014 a Wrapped for every AI agent you use (Claude Code, Codex, Cursor, Gemini, Antigravity).",
+  "type": "module",
+  "bin": {
+    "tokenwrapped": "bin/tokenwrapped.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "template/wrapped.html",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "MIT",
+  "homepage": "https://tokenwrapped.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/itspsneha/tokenwrapped.git"
+  },
+  "bugs": {
+    "url": "https://github.com/itspsneha/tokenwrapped/issues"
+  },
+  "keywords": [
+    "wrapped",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini",
+    "antigravity",
+    "tokens",
+    "year-in-review",
+    "ai-agents",
+    "cli"
+  ]
+}

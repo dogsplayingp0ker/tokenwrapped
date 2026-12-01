@@ -1,9 +1,10 @@
 {
-  "name": "tokenwrapped",
+  "name": "yearintokens",
   "version": "0.1.0",
-  "description": "Your year in tokens \u2014 a Wrapped for every AI agent you use (Claude Code, Codex, Cursor, Gemini, Antigravity).",
+  "description": "Your year in tokens: a Wrapped for every AI agent you use (Claude Code, Codex, Cursor, Gemini, Antigravity). Share it on tokenwrapped.com.",
   "type": "module",
   "bin": {
+    "yearintokens": "bin/tokenwrapped.js",
     "tokenwrapped": "bin/tokenwrapped.js"
   },
   "files": [

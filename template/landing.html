@@ -6,7 +6,7 @@
 <title>tokenwrapped — your year with AI agents, wrapped</title>
 <meta name="description" content="Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share. Runs locally.">
 <meta property="og:title" content="tokenwrapped — your year with AI agents, wrapped">
-<meta property="og:description" content="Run npx tokenwrapped. Every token, model and late-night prompt, turned into a story you can share.">
+<meta property="og:description" content="Run npx yearintokens. Every token, model and late-night prompt, turned into a story you can share.">
 <meta property="og:url" content="https://tokenwrapped.com">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='1' width='6' height='6' rx='1.5' fill='%2340c463'/><rect x='9' y='1' width='6' height='6' rx='1.5' fill='%239be9a8'/><rect x='1' y='9' width='6' height='6' rx='1.5' fill='%23216e39'/><rect x='9' y='9' width='6' height='6' rx='1.5' fill='%2330a14e'/></svg>">
@@ -102,7 +102,7 @@ footer a{text-decoration:none;color:var(--ink)}
       <div class="kicker">your year in tokens</div>
       <h1>Your year with AI agents, <em>wrapped.</em></h1>
       <p class="lede">Every token, model and late-night prompt across Claude Code, Codex, Cursor, Gemini and Antigravity, turned into a story you can share.</p>
-      <div class="cmd"><code id="cmdText">npx tokenwrapped</code><button class="copy" id="copyBtn">Copy</button></div>
+      <div class="cmd"><code id="cmdText">npx yearintokens</code><button class="copy" id="copyBtn">Copy</button></div>
       <p class="note">runs on your machine · Node 22+ · about a minute</p>
       <div class="row"><a class="btn" href="/demo">See a demo →</a><a class="btn" href="https://github.com/itspsneha/tokenwrapped" rel="noopener">Read the code</a></div>
       <div class="heat" id="heat" aria-hidden="true"></div>
@@ -115,7 +115,7 @@ footer a{text-decoration:none;color:var(--ink)}
     <div class="steps">
       <div class="step"><span class="n">01</span><h3>Reads your transcripts, locally</h3><p>Every agent already keeps its history on your machine. tokenwrapped counts tokens, models, days, hours and tools straight from those files.</p></div>
       <div class="step"><span class="n">02</span><h3>Your own agent writes the story</h3><p>Whichever you have (Claude Code, Codex or Gemini) reads short, cleaned-up session openers and writes your themes, month notes and persona.</p></div>
-      <div class="step"><span class="n">03</span><h3>Share a link if you want</h3><p>Preview it locally first. <code>npx tokenwrapped publish</code> gives you a link like tokenwrapped.com/alex-2026. Delete it anytime.</p></div>
+      <div class="step"><span class="n">03</span><h3>Share a link if you want</h3><p>Preview it locally first. <code>npx yearintokens publish</code> gives you a link like tokenwrapped.com/alex-2026. Delete it anytime.</p></div>
     </div>
   </section>
 
@@ -133,7 +133,7 @@ footer a{text-decoration:none;color:var(--ink)}
       <p><b>The story comes from your own agent</b>, signed in as you. It sees at most 500 short session openers, with emails, URLs, file paths and keys removed.</p>
       <p><b>Publishing uploads only numbers and a few short sentences.</b> The CLI shows you every word before anything leaves, and asks first.</p>
       <p><b>Sensitive topics are filtered out</b>, like job hunting, health and money. Project names that look private are hidden too.</p>
-      <p><b>Delete anytime</b> with <code>npx tokenwrapped unpublish</code>. No accounts, no tracking, no cookies.</p>
+      <p><b>Delete anytime</b> with <code>npx yearintokens unpublish</code>. No accounts, no tracking, no cookies.</p>
       <p><b>Takedown or abuse reports:</b> <a href="mailto:itspsneha@gmail.com">itspsneha@gmail.com</a></p>
     </div>
     <pre class="tip">// tip: Claude Code deletes transcripts after 30 days by default.
@@ -158,7 +158,7 @@ footer a{text-decoration:none;color:var(--ink)}
   });
   const btn = document.getElementById("copyBtn");
   btn.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText("npx tokenwrapped"); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1600); } catch {}
+    try { await navigator.clipboard.writeText("npx yearintokens"); btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1600); } catch {}
   });
   // decorative contribution strip
   const heat = document.getElementById("heat");

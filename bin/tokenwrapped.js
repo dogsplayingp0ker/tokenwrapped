@@ -34,10 +34,10 @@ const HELP = `
   ${bold("tokenwrapped")} — your year in tokens, across every agent.
 
   ${bold("Usage")}
-    npx tokenwrapped                 scan transcripts, write the story, build wrapped.html
-    npx tokenwrapped render          re-render after hand-editing wrapped.json
-    npx tokenwrapped publish         upload it and get a share link
-    npx tokenwrapped unpublish       take it down
+    npx yearintokens                 scan transcripts, write the story, build wrapped.html
+    npx yearintokens render          re-render after hand-editing wrapped.json
+    npx yearintokens publish         upload it and get a share link
+    npx yearintokens unpublish       take it down
 
   ${bold("Options")}
     --year 2026          which year (default: this year)
@@ -130,14 +130,14 @@ async function build() {
   fs.writeFileSync(files.json, JSON.stringify(payload, null, 2));
   fs.writeFileSync(files.html, render(payload));
   console.log(`  ${green("✓")} ${bold("wrapped.html")} → ${files.html}
-  ${dim("open it, press → or tap to play.  When you like it:")}  npx tokenwrapped publish
+  ${dim("open it, press → or tap to play.  When you like it:")}  npx yearintokens publish
 `);
   if (claudeFound) console.log(dim(`  tip: Claude Code deletes transcripts after 30 days by default. Add "cleanupPeriodDays": 400 to
        ~/.claude/settings.json so next year's wrapped has the whole year.\n`));
 }
 
 async function doPublish() {
-  if (!fs.existsSync(files.json)) { console.log(`  Nothing to publish yet — run ${bold("npx tokenwrapped")} first.`); process.exit(1); }
+  if (!fs.existsSync(files.json)) { console.log(`  Nothing to publish yet — run ${bold("npx yearintokens")} first.`); process.exit(1); }
   const payload = publishable(JSON.parse(fs.readFileSync(files.json, "utf8")), { hideProjects: opt["hide-projects"] });
   const s = payload.stats, i = payload.insights;
   const words = [i.openingLine, i.persona.title && `${i.persona.title} — ${i.persona.line}`, ...i.themes.map((t) => `${t.emoji} ${t.label}: ${t.blurb}`),
@@ -150,14 +150,14 @@ async function doPublish() {
     words written about you:
 ${words.length ? words.map((w) => `      · ${w}`).join("\n") : dim("      none")}
 
-  ${dim(`Anything off? Edit ${files.json}, run 'npx tokenwrapped render', then publish again.`)}
+  ${dim(`Anything off? Edit ${files.json}, run 'npx yearintokens render', then publish again.`)}
   ${dim("Use --hide-projects to drop project names.")}
 `);
   if (!(await ask(`  Publish to ${API.replace(/\/api$/, "")}?`, false))) return;
   const r = await publish(payload);
   fs.writeFileSync(files.receipt, JSON.stringify({ ...r, publishedAt: new Date().toISOString() }, null, 2), { mode: 0o600 });
   fs.writeFileSync(files.html, render({ ...payload, url: r.url }));
-  console.log(`\n  ${green("✓")} live at ${bold(r.url)}\n  ${dim(`delete token saved to ${files.receipt} — run 'npx tokenwrapped unpublish' to take it down`)}\n`);
+  console.log(`\n  ${green("✓")} live at ${bold(r.url)}\n  ${dim(`delete token saved to ${files.receipt} — run 'npx yearintokens unpublish' to take it down`)}\n`);
 }
 
 async function doUnpublish() {
@@ -173,7 +173,7 @@ const cmd = positionals[0] || "build";
 if (opt.help) console.log(HELP);
 else if (cmd === "build") await build();
 else if (cmd === "render") {
-  if (!fs.existsSync(files.json)) { console.log(`  No ${files.json} yet — run ${bold("npx tokenwrapped")} first.`); process.exit(1); }
+  if (!fs.existsSync(files.json)) { console.log(`  No ${files.json} yet — run ${bold("npx yearintokens")} first.`); process.exit(1); }
   fs.writeFileSync(files.html, render(JSON.parse(fs.readFileSync(files.json, "utf8"))));
   console.log(`  ${green("✓")} re-rendered ${files.html}`);
 }

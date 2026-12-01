@@ -1,11 +1,11 @@
 # tokenwrapped
 
-Your year in tokens: a Wrapped for every AI agent you use.
+Your year in tokens: a Wrapped for every AI agent you use. **[tokenwrapped.com](https://tokenwrapped.com)** · npm: [`yearintokens`](https://www.npmjs.com/package/yearintokens)
 
 ```sh
-npx tokenwrapped            # scan local transcripts → your agent writes the story → wrapped.html
-npx tokenwrapped publish    # upload and get a tokenwrapped.com/<you> link
-npx tokenwrapped unpublish  # take it down
+npx yearintokens            # scan local transcripts → your agent writes the story → wrapped.html
+npx yearintokens publish    # upload and get a tokenwrapped.com/<you> link
+npx yearintokens unpublish  # take it down
 ```
 
 Options: `--year 2025`, `--name "Alex"`, `--accent green|blue|purple|orange|pink|mono`, `--agent claude|codex|gemini`, `--no-agent`, `--hide-projects`, `--demo`.

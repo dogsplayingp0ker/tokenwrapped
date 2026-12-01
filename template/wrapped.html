@@ -311,7 +311,7 @@ const slides = [];
 const add = (opts, build) => slides.push({ dur: 7000, mood: 0, ...opts, build });
 
 add({ id: "cover", dur: 0, mood: 0 }, () => {
-  const cmd = `npx tokenwrapped --year ${S.year}`;
+  const cmd = `npx yearintokens --year ${S.year}`;
   const agents = S.sources.map((s) => s.label).join(", ");
   return [
     h("div", { class: "spacer" }),
@@ -528,7 +528,7 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
     h("div", { class: "spacer" }),
     R("actions", 1, shareBtn, h("button", { class: "pill", onclick: (e) => { e.stopPropagation(); go(0); } }, "Replay")),
     R("url", 1.1, (URL_ || "tokenwrapped.com").replace(/^https?:\/\//, "")),
-    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → npx tokenwrapped")),
+    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → npx yearintokens")),
   ];
 });
 

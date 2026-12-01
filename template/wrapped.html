@@ -323,6 +323,7 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}
 </style>
+<!--TW_ANALYTICS-->
 </head>
 <body>
 <main class="stage" id="stage" aria-live="polite">
@@ -594,6 +595,7 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
   }
   const share = async () => {
     const link = URL_ || location.href;
+    track("share_clicked", { method: navigator.share ? "native" : "copy" });
     try { if (navigator.share) await navigator.share({ title: "my tokenwrapped", url: link }); else { await navigator.clipboard.writeText(link); shareBtn.textContent = "Link copied"; } } catch {}
   };
   const shareBtn = h("button", { class: "pill dark", onclick: (e) => { e.stopPropagation(); share(); } }, "Share");
@@ -669,6 +671,7 @@ function go(i) {
   elapsed = 0; t0 = performance.now();
   Music.mood(s.mood);
   Mascot.enter(s.id);
+  if (i === slides.length - 1 && started && !completed) { completed = true; track("story_completed"); }
 }
 function tick(now) {
   const s = slides[cur];
@@ -680,7 +683,9 @@ function tick(now) {
   t0 = now; raf = requestAnimationFrame(tick);
 }
 function setPaused(p) { paused = p; $("#stage").classList.toggle("paused", p); $("#pauseBtn").setAttribute("aria-label", p ? "Play" : "Pause"); Music.pause(p); }
-function start() { if (started) return; started = true; Music.start(); go(1); }
+const track = (e, p) => { try { window.posthog && window.posthog.capture(e, p); } catch {} };   // only present on tokenwrapped.com
+let completed = false;
+function start() { if (started) return; started = true; Music.start(); go(1); track("story_played"); }
 
 let holdT, held = false, manualPause = false; const stage = $("#stage");
 $("#tapNext").addEventListener("click", () => { if (held) return; cur === 0 ? start() : go(cur + 1); });

@@ -120,6 +120,7 @@ footer a{color:var(--ink);text-decoration:none}
   nav .hide-sm{display:none}
 }
 </style>
+<!--TW_ANALYTICS-->
 </head>
 <body>
 <header><div class="wrap">
@@ -198,6 +199,10 @@ footer a{color:var(--ink);text-decoration:none}
       </div>
     </details>
     <details>
+      <summary>Do you track me?</summary>
+      <div class="dbody"><p>We count visits and button clicks on this site with PostHog, without cookies, so we know what's working. On personal wrap pages we only record that a wrap was viewed, played or shared, never the story's text, your name or your link. The CLI on your computer sends nothing to analytics.</p></div>
+    </details>
+    <details>
       <summary>Something wrong, or want a page taken down?</summary>
       <div class="dbody"><p>Email <a href="mailto:itspsneha@gmail.com">itspsneha@gmail.com</a>.</p></div>
     </details>
@@ -226,10 +231,16 @@ footer a{color:var(--ink);text-decoration:none}
     root.dataset.theme = dark() ? "light" : "dark";
     try { localStorage.setItem("tw-theme", root.dataset.theme); } catch {}
   });
+  const track = (e, p) => { try { window.posthog && window.posthog.capture(e, p); } catch {} };
   document.querySelectorAll("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+    const what = btn.dataset.copy;
+    if (/^Make my tokenwrapped/.test(what)) track("prompt_copied", { location: btn.closest(".final") ? "bottom" : "hero" });
+    else track("dev_command_copied", { what: what.startsWith("curl") ? "skill_install" : "npx" });
     const label = btn.textContent;
     try { await navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = "Copied ✓"; setTimeout(() => (btn.textContent = label), 1800); } catch {}
   }));
+  document.querySelectorAll('a[href="/demo"]').forEach((a) => a.addEventListener("click", () => track("example_clicked", { location: a.closest("nav") ? "nav" : a.closest("footer") ? "footer" : "hero" })));
+  document.querySelectorAll("details").forEach((d) => d.addEventListener("toggle", () => { if (d.open) track("faq_opened", { question: d.querySelector("summary").textContent.trim() }); }));
 })();
 </script>
 </body>

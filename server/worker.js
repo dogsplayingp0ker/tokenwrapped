@@ -10,6 +10,7 @@ import LANDING from "../template/landing.html";
 import { sanitizePayload } from "../src/validate.js";
 import { safeJSON } from "../src/render-core.js";
 import { demoPayload } from "../src/demo.js";
+import { analyticsSnippet, proxyIngest, serverEvent } from "./analytics.js";
 
 const MAX_BODY = 200_000;
 const CLI_VERSION = "0.2.2";                       // bump together with package.json
@@ -19,7 +20,8 @@ const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "st
 
 const csp = (frameAncestors) => [
   "default-src 'none'",
-  "script-src 'unsafe-inline'",            // our own inline script only; user data is JSON-escaped and rendered via textContent
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",     // our inline scripts + PostHog's loader served from /ingest on our own origin; user data is JSON-escaped and rendered via textContent
+  "connect-src 'self' https://cloudflareinsights.com",                    // analytics go to /ingest on this origin
   "style-src 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
   "img-src 'self' data:",
@@ -31,7 +33,8 @@ const SEC = { "x-content-type-options": "nosniff", "referrer-policy": "no-referr
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", ...SEC } });
 const html = (body, { cache = "public, max-age=300", frame = "'self'" } = {}) =>
   new Response(body, { headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": csp(frame), "cache-control": cache, ...SEC } });
-const story = (payload, origin, slug) => html(TEMPLATE.replace("__TW_DATA__", () => safeJSON({ ...payload, url: `${origin}/${slug}` })));
+const story = (payload, origin, slug) => html(TEMPLATE.replace("<!--TW_ANALYTICS-->", () => analyticsSnippet(slug === "demo" ? "demo" : "wrap")).replace("__TW_DATA__", () => safeJSON({ ...payload, url: `${origin}/${slug}` })));
+const LANDING_PAGE = LANDING.replace("<!--TW_ANALYTICS-->", () => analyticsSnippet("landing"));
 
 async function sha256(s) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -51,12 +54,15 @@ function timingSafeEqual(a, b) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const { pathname } = url;
 
     // canonical host
     if (url.hostname === "www.tokenwrapped.com") return Response.redirect(`https://tokenwrapped.com${pathname}${url.search}`, 301);
+
+    const ingest = await proxyIngest(req, url);
+    if (ingest) return ingest;
 
     if (req.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, DELETE", "access-control-allow-headers": "content-type, authorization" } });
 
@@ -97,6 +103,7 @@ export default {
         metadata: { deleteHash: await sha256(deleteToken), createdAt: new Date().toISOString() },
       });
       if (replacing && replacing !== slug) await env.WRAPS.delete(`w:${replacing}`);
+      serverEvent(ctx, "wrap_published", { year, custom_link: body.handle != null, replaced: !!replacing });
       return json({ url: `${url.origin}/${slug}`, slug, deleteToken, replaced: replacing || undefined });
     }
 
@@ -112,7 +119,7 @@ export default {
     }
 
     if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method not allowed" }, 405);
-    if (pathname === "/") return html(LANDING, { frame: "'none'" });
+    if (pathname === "/") return html(LANDING_PAGE, { frame: "'none'" });
     if (pathname === "/demo") return story(demoPayload(), url.origin, "demo");
     if (pathname === "/privacy") return Response.redirect(`${url.origin}/#privacy`, 302);
     // the CLI, without npm: `npx https://tokenwrapped.com/cli`

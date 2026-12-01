@@ -21,7 +21,7 @@ const csp = (frameAncestors) => [
   "script-src 'unsafe-inline'",            // our own inline script only; user data is JSON-escaped and rendered via textContent
   "style-src 'unsafe-inline' https://fonts.googleapis.com",
   "font-src https://fonts.gstatic.com",
-  "img-src data:",
+  "img-src 'self' data:",
   "frame-src 'self'",
   "base-uri 'none'", "form-action 'none'", `frame-ancestors ${frameAncestors}`,
 ].join("; ");

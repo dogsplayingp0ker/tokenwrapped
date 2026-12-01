@@ -12,7 +12,7 @@ import { safeJSON } from "../src/render-core.js";
 import { demoPayload } from "../src/demo.js";
 
 const MAX_BODY = 200_000;
-const CLI_VERSION = "0.2.1";                       // bump together with package.json
+const CLI_VERSION = "0.2.2";                       // bump together with package.json
 const CLI_TARBALL = (v) => `yearintokens-${v}.tgz`;
 const SLUG = /^[a-z0-9-]{4,60}$/;
 const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "static", "assets", "favicon.ico", "robots.txt", "cli", "skill"]);

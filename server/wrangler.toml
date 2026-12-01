@@ -6,11 +6,10 @@ workers_dev = true
 # Serve the HTML templates as string imports.
 rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
 
-# Uncomment once tokenwrapped.com is an active zone on this Cloudflare account:
-# routes = [
-#   { pattern = "tokenwrapped.com", custom_domain = true },
-#   { pattern = "www.tokenwrapped.com", custom_domain = true },
-# ]
+routes = [
+  { pattern = "tokenwrapped.com", custom_domain = true },
+  { pattern = "www.tokenwrapped.com", custom_domain = true },
+]
 
 [[kv_namespaces]]
 binding = "WRAPS"

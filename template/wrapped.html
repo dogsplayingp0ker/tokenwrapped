@@ -87,7 +87,7 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 
 /* entrance */
 .r{opacity:0;transform:translateY(12px)}
-.on .r{animation:rise .65s var(--ease) forwards;animation-delay:var(--d,0s)}
+.on .r{animation:rise .8s var(--spring) forwards;animation-delay:var(--d,0s)}
 @keyframes rise{to{opacity:1;transform:none}}
 .stamp{position:absolute;border:1px solid var(--accent);color:var(--accent);background:var(--bg);font:500 11px/1 var(--mono);
   padding:6px 10px;border-radius:999px;opacity:0;transform:scale(.6)}
@@ -205,6 +205,39 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 .pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .url{font:400 11px/1 var(--mono);color:var(--muted);margin-top:12px}
 .paused .bar i{opacity:.5}
+
+/* ---------- motion system ---------- */
+:root{--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)}
+@supports not (transition-timing-function:linear(0,1)){:root{--spring:cubic-bezier(.34,1.56,.64,1)}}
+
+/* slot-reel numbers */
+.slotc{display:inline-block;height:1em;overflow:hidden;vertical-align:top}
+.reel{display:flex;flex-direction:column;will-change:transform}
+.reel span{display:block;height:1em;line-height:1em}
+
+/* mascot ("tok") */
+.tok{position:absolute;left:80%;top:24%;width:58px;height:64px;margin:-34px 0 0 -29px;z-index:12;cursor:pointer;overflow:visible;
+  transition:left .95s var(--spring),top .95s var(--spring),opacity .35s var(--ease),transform .5s var(--spring)}
+.tok.away{opacity:0;transform:scale(.4);pointer-events:none}
+.tok .hop{transform-box:fill-box;transform-origin:50% 100%}
+.tok .hop.go{animation:hop .62s var(--ease)}
+@keyframes hop{0%{transform:none}18%{transform:translateY(2px) scale(1.12,.86)}45%{transform:translateY(-16px) scale(.94,1.08)}72%{transform:translateY(0) scale(1.1,.9)}86%{transform:scale(.97,1.03)}100%{transform:none}}
+.tok .shadow{fill:var(--ink);opacity:.12;transform-box:fill-box;transform-origin:center}
+.tok .hop.go ~ .shadow{animation:shadow .62s var(--ease)}
+@keyframes shadow{45%{transform:scale(.6);opacity:.06}}
+.tok .lid{transform-box:fill-box;transform-origin:center;transition:transform .09s}
+.tok.blink .lid{transform:scaleY(.08)}
+.tok[data-mood="sleepy"] .lid{transform:scaleY(.3)}
+.tok[data-mood="wow"] .lid{transform:scale(1.18)}
+.tok .happy{display:none}
+.tok[data-mood="happy"] .lid{display:none}
+.tok[data-mood="happy"] .happy{display:inline}
+.tok .cheek{opacity:0;transition:opacity .3s}
+.tok[data-mood="happy"] .cheek{opacity:.55}
+.tok .zz{display:none}
+.tok[data-mood="sleepy"] .zz{display:inline;animation:zz 2.4s var(--ease) infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:13}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}
 </style>
 </head>
@@ -222,6 +255,25 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
   </div>
   <div class="tap"><div class="prev" id="tapPrev"></div><div id="tapNext"></div></div>
   <div id="slides"></div>
+  <svg class="tok away" id="tok" viewBox="-32 -36 64 72" aria-hidden="true">
+    <g class="hop"><g class="tilt">
+      <rect x="-22" y="-22" width="44" height="44" rx="11" fill="var(--accent)"/>
+      <rect x="-22" y="-22" width="44" height="44" rx="11" fill="none" stroke="var(--ink)" stroke-opacity=".18"/>
+      <rect x="-16" y="-17" width="11" height="4.5" rx="2.25" fill="#fff" opacity=".35"/>
+      <g class="face">
+        <g class="eye" data-x="-8"><g class="lid"><ellipse rx="6" ry="7" fill="#fff" stroke="#1f2328" stroke-width="1.2"/><circle class="pupil" r="3" fill="#1f2328"/></g>
+          <path class="happy" d="M-5 1 Q0 -5 5 1" fill="none" stroke="#1f2328" stroke-width="2.2" stroke-linecap="round"/></g>
+        <g class="eye" data-x="8"><g class="lid"><ellipse rx="6" ry="7" fill="#fff" stroke="#1f2328" stroke-width="1.2"/><circle class="pupil" r="3" fill="#1f2328"/></g>
+          <path class="happy" d="M-5 1 Q0 -5 5 1" fill="none" stroke="#1f2328" stroke-width="2.2" stroke-linecap="round"/></g>
+        <ellipse class="cheek" cx="-14" cy="7" rx="3.5" ry="2" fill="#ff8fa3"/>
+        <ellipse class="cheek" cx="14" cy="7" rx="3.5" ry="2" fill="#ff8fa3"/>
+        <path class="mouth" d="M-4 9 Q0 12 4 9" fill="none" stroke="#1f2328" stroke-width="2" stroke-linecap="round"/>
+      </g>
+    </g></g>
+    <ellipse class="shadow" cx="0" cy="29" rx="16" ry="3"/>
+    <text class="zz" x="16" y="-24" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--muted)">z</text>
+  </svg>
+  <canvas id="confetti"></canvas>
 </main>
 
 <script type="application/json" id="tw-data">__TW_DATA__</script>
@@ -372,7 +424,7 @@ add({ id: "clock", mood: 4 }, () => {
     const r = svg("rect", { class: "spoke", x: -4.5, y: -(52 + len), width: 9, height: len, rx: 4.5,
       fill: hr === S.clock.peakHour ? "var(--g4)" : S.hours[hr] / max > .5 ? "var(--g3)" : "var(--g1)", style: `--d:${(.3 + hr * .04).toFixed(2)}s` });
     g.append(r); s.append(g);
-    if (hr % 6 === 0) { const t = svg("text", { x: Math.sin(a * Math.PI / 180) * 30, y: -Math.cos(a * Math.PI / 180) * 30 + 4, "text-anchor": "middle", "font-size": 9, "font-family": "JetBrains Mono", fill: "var(--muted)" }); t.textContent = hourLabel(hr); s.append(t); }
+    if (hr % 6 === 0) { const t = svg("text", { x: Math.sin(a * Math.PI / 180) * 166, y: -Math.cos(a * Math.PI / 180) * 166 + 4, "text-anchor": "middle", "font-size": 9, "font-family": "JetBrains Mono", fill: "var(--muted)" }); t.textContent = hourLabel(hr); s.append(t); }
   }
   return [
     R("kicker", 0, "When you prompt"),
@@ -471,7 +523,7 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
       h("div", {}, h("small", {}, "Top models"), h("ol", {}, ...S.models.slice(0, 3).map((m, i) => h("li", {}, h("span", {}, i + 1), m.label)))),
       h("div", {}, h("small", {}, "Top agents"), h("ol", {}, ...S.sources.slice(0, 3).map((s, i) => h("li", {}, h("span", {}, i + 1), s.label)))),
       h("div", { class: "full" }, mini),
-      h("div", { class: "stamp", style: { right: "10px", bottom: "-16px", background: "var(--paper)", "--d": "1s" } }, `${S.totals.longestStreak}-day streak`)),
+      h("div", { class: "stamp", style: { right: "12px", top: "-13px", "--d": "1s" } }, `${S.totals.longestStreak}-day streak`)),
     R("hand g", .8, I.signoff || "Same time next year?"),
     h("div", { class: "spacer" }),
     R("actions", 1, shareBtn, h("button", { class: "pill", onclick: (e) => { e.stopPropagation(); go(0); } }, "Replay")),
@@ -491,9 +543,27 @@ slides.forEach((s, i) => {
 /* ---------- player ---------- */
 let cur = -1, t0 = 0, elapsed = 0, paused = false, raf = 0, started = false;
 function countUp(el) {
-  const target = +el.dataset.count, start = performance.now(), dur = 2200;
-  const step = (now) => { const p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = fmt(target * e); if (p < 1 && slides[cur].el.contains(el)) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  const target = fmt(+el.dataset.count);
+  if (!el._built) {
+    el.textContent = "";
+    for (const ch of target) {
+      if (/\d/.test(ch)) el.append(h("span", { class: "slotc" }, h("span", { class: "reel" }, ..."012345678901234567890123456789".split("").map((n) => h("span", {}, n)))));
+      else el.append(h("span", {}, ch));
+    }
+    el.setAttribute("aria-label", target); el._built = true;
+  }
+  const reels = [...el.querySelectorAll(".reel")], digits = target.replace(/\D/g, "");
+  reels.forEach((r) => { r.style.transition = "none"; r.style.transform = "translateY(0)"; });
+  void el.offsetWidth;
+  let last = 0;
+  reels.forEach((r, i) => {
+    const dur = 1.1 + i * 0.09, delay = 0.45;
+    last = Math.max(last, dur + delay);
+    r.style.transition = `transform ${dur}s var(--spring) ${delay}s`;
+    r.style.transform = `translateY(-${20 + +digits[i]}em)`;
+  });
+  const slideAt = cur;
+  setTimeout(() => { if (cur === slideAt) Mascot.react("wow", el); }, last * 1000 - 150);
 }
 function go(i) {
   i = Math.max(0, Math.min(slides.length - 1, i));
@@ -507,6 +577,7 @@ function go(i) {
   slides.forEach((x, j) => (x.bar.style.width = j < i ? "100%" : "0%"));
   elapsed = 0; t0 = performance.now();
   Music.mood(s.mood);
+  Mascot.enter(s.id);
 }
 function tick(now) {
   const s = slides[cur];
@@ -591,7 +662,13 @@ const Music = (() => {
       nextT += SIXT; step++;
     }
   }
+  function chime() {
+    if (!ctx || muted || !playing) return;
+    const t = ctx.currentTime + .02, chord = PROGS[mood % PROGS.length][Math.floor(step / 16) % 4];
+    [0, 1, 2, 3].forEach((k) => { const g = voice(hz(chord[k] + 24), t + k * .07, .9, { type: "sine", gain: .05, attack: .004 }); g.connect(delay); });
+  }
   return {
+    chime,
     start() { if (playing) return; try { if (!ctx) init(); ctx.resume(); } catch { return; } playing = true; nextT = ctx.currentTime + .05;
       if (!muted) master.gain.exponentialRampToValueAtTime(.9, ctx.currentTime + 2.5); timer = setInterval(schedule, 60); },
     mood(m) { mood = m; if (ctx) filt.frequency.setTargetAtTime(1500 + m * 450, ctx.currentTime, .8); },
@@ -613,6 +690,121 @@ const isDark = () => rootEl.dataset.theme ? rootEl.dataset.theme === "dark" : ma
 $("#themeBtn").addEventListener("click", (e) => { e.stopPropagation(); rootEl.dataset.theme = isDark() ? "light" : "dark"; store.set("tw-theme", rootEl.dataset.theme); });
 $("#accentBtn").addEventListener("click", (e) => { e.stopPropagation();
   const next = ACCENTS[(ACCENTS.indexOf(rootEl.dataset.accent) + 1) % ACCENTS.length]; rootEl.dataset.accent = next; store.set("tw-accent", next); });
+
+/* ---------- mascot rig + confetti ----------
+   The rig keeps every face part in agreement: one look vector drives pupils, eye whites, mouth and body tilt
+   by fixed ratios, so the character can't look "through" itself. Poses are per slide; moods are per beat. */
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const Confetti = (() => {
+  const cv = $("#confetti"), cx = cv.getContext("2d"); let parts = [], raf = 0, colors = [];
+  const probe = h("span", { style: { display: "none" } }); stage.append(probe);
+  const col = (v) => { probe.style.color = v; return getComputedStyle(probe).color; };
+  function size() { const r = stage.getBoundingClientRect(), dpr = devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function frame() {
+    const r = stage.getBoundingClientRect(); cx.clearRect(0, 0, r.width, r.height);
+    parts = parts.filter((p) => p.life > 0 && p.y < r.height + 20);
+    for (const p of parts) {
+      p.vy += 0.16; p.vx *= 0.985; p.vy *= 0.985; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.life -= 1;
+      cx.save(); cx.globalAlpha = Math.min(1, p.life / 30); cx.translate(p.x, p.y); cx.rotate(p.rot);
+      cx.fillStyle = p.c; if (p.round) { cx.beginPath(); cx.arc(0, 0, p.w / 2, 0, 7); cx.fill(); } else cx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.rot * 1.7)));
+      cx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(frame) : 0;
+  }
+  return {
+    burst(x, y, n = 70, power = 7) {
+      if (RM) return;
+      size(); colors = ["var(--g1)", "var(--g2)", "var(--g3)", "var(--accent)", "var(--ink)"].map(col);
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = power * (.45 + Math.random() * .75);
+        parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - .5) * .3,
+          w: 5 + Math.random() * 4, h: 8 + Math.random() * 6, c: colors[i % colors.length], life: 110 + Math.random() * 50, round: Math.random() < .25 });
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
+      Music.chime();
+    },
+  };
+})();
+
+const Mascot = (() => {
+  const el = $("#tok"), hopG = el.querySelector(".hop"), tilt = el.querySelector(".tilt"), face = el.querySelector(".face");
+  const eyes = [...el.querySelectorAll(".eye")], pupils = [...el.querySelectorAll(".pupil")], mouth = el.querySelector(".mouth");
+  const MOUTH = { idle: ["M-4 9 Q0 12 4 9", "none"], wow: ["M-2.6 9 a2.6 3.2 0 1 0 5.2 0 a2.6 3.2 0 1 0 -5.2 0", "#1f2328"],
+    happy: ["M-5.5 7.5 Q0 14 5.5 7.5 Z", "#1f2328"], sleepy: ["M-3 10 L3 10", "none"] };
+  const peak = (sl) => sl.querySelector('rect[fill="var(--g4)"]');
+  const lastHot = (sl) => [...sl.querySelectorAll(".l4")].pop() || [...sl.querySelectorAll(".l3")].pop();
+  // where to stand (anchor element + fraction + px offset), what to look at, and the beat to play
+  const POSES = {
+    cover:    { at: ".term", ax: 1, ay: 1, dx: -34, dy: -26, look: ".caret" },
+    total:    { at: ".big", ax: 1, ay: 1, dx: -26, dy: 58, look: ".big" },
+    calendar: { at: ".legend", ax: 1, ay: .5, dx: -26, dy: -4, look: lastHot },
+    bigday:   { at: ".daypage", ax: 1, ay: 0, dx: -30, dy: -26, mood: "happy", party: ".daypage" },
+    agents:   { at: ".hbars", ax: 1, ay: 1, dx: -28, dy: 48, look: ".fill" },
+    models:   { at: ".rank", ax: 1, ay: 1, dx: -28, dy: 46, look: ".rank li .t" },
+    clock:    { at: ".clockwrap svg", ax: .5, ay: .5, dx: 0, dy: 4, look: peak, mood: () => (S.clock.type === "Night owl" ? "sleepy" : "idle") },
+    projects: { at: ".rank", ax: 1, ay: 1, dx: -28, dy: 46, look: ".rank li .t" },
+    tools:    { at: ".hbars", ax: 1, ay: 1, dx: -28, dy: 48, look: ".fill" },
+    persona:  { at: ".persona .title", ax: 1, ay: 0, dx: -26, dy: -30, mood: "happy", hop: true },
+    summary:  { at: ".actions", ax: 1, ay: .5, dx: -30, dy: -6, mood: "happy", party: ".card" },
+  };
+  let pose = null, mood = "idle", lookFn = null, pointer = null, pointerAt = 0, lx = 0, ly = .25, timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  function setMood(m) { mood = m; el.dataset.mood = m; const [d, f] = MOUTH[m] || MOUTH.idle; mouth.setAttribute("d", d); mouth.setAttribute("fill", f); }
+  function hop() { if (RM) return; hopG.classList.remove("go"); void hopG.getBoundingClientRect(); hopG.classList.add("go"); }
+  function rel(node) { const a = node.getBoundingClientRect(), b = stage.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, W: b.width, H: b.height }; }
+  function place() {
+    const sl = slides[cur].el, anchor = pose && sl.querySelector(pose.at);
+    if (!anchor) { el.classList.add("away"); return; }
+    const r = rel(anchor);
+    const x = Math.min(r.W - 30, Math.max(30, r.x + r.w * pose.ax + pose.dx)), y = Math.min(r.H - 34, Math.max(64, r.y + r.h * pose.ay + pose.dy));
+    el.style.left = (x / r.W * 100) + "%"; el.style.top = (y / r.H * 100) + "%";
+    el.classList.remove("away");
+  }
+  function enter(id) {
+    timers.forEach(clearTimeout); timers = [];
+    pose = POSES[id] || null;
+    const sl = slides[cur].el;
+    lookFn = pose?.look ? () => (typeof pose.look === "function" ? pose.look(sl) : sl.querySelector(pose.look)) : null;
+    setMood(typeof pose?.mood === "function" ? pose.mood() : pose?.mood || "idle");
+    requestAnimationFrame(place); later(place, 500); // re-place once entrance transforms settle
+    if (pose?.hop) later(hop, 700);
+    if (pose?.party) later(() => { const t = sl.querySelector(pose.party); if (!t || cur !== slides.findIndex((x) => x.el === sl)) return;
+      const r = rel(t); hop(); Confetti.burst(r.x + r.w * .8, r.y + 6, 80, 8); }, 1100);
+  }
+  function react(m, target) {
+    const prev = mood; setMood(m); hop();
+    if (target) { const r = rel(target); Confetti.burst(r.x + r.w / 2, r.y + r.h / 2, 46, 6); }
+    later(() => setMood(prev === "wow" ? "idle" : prev), 1400);
+  }
+  // the rig: one look vector drives everything
+  function rig() {
+    let tx = null, ty = null;
+    const me = el.getBoundingClientRect(), mx = me.left + me.width / 2, my = me.top + me.height * .42;
+    const tgt = performance.now() - pointerAt < 2500 ? pointer : (() => { const n = lookFn?.(); if (!n) return null; const b = n.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; })();
+    if (tgt) { const dx = tgt.x - mx, dy = tgt.y - my, n = Math.hypot(dx, dy) || 1, f = Math.min(1, n / 90); tx = dx / n * f; ty = dy / n * f; }
+    const gx = tx ?? 0, gy = ty ?? (mood === "sleepy" ? .5 : .15);
+    lx += (gx - lx) * .14; ly += (gy - ly) * .14;
+    pupils.forEach((p) => p.setAttribute("transform", `translate(${(lx * 2.6).toFixed(2)} ${(ly * 2.8).toFixed(2)})`));
+    eyes.forEach((e) => e.setAttribute("transform", `translate(${(+e.dataset.x + lx * 1.5).toFixed(2)} ${(-3 + ly * 1.2).toFixed(2)})`));
+    mouth.setAttribute("transform", `translate(${(lx * 1.2).toFixed(2)} ${(ly * .8).toFixed(2)})`);
+    tilt.setAttribute("transform", `rotate(${(lx * 5).toFixed(2)}) translate(0 ${(ly * .8).toFixed(2)})`);
+    requestAnimationFrame(rig);
+  }
+  function blinkLoop() {
+    setTimeout(() => {
+      if (mood !== "happy" && mood !== "sleepy" && !RM) {
+        el.classList.add("blink"); setTimeout(() => el.classList.remove("blink"), 120);
+        if (Math.random() < .22) setTimeout(() => { el.classList.add("blink"); setTimeout(() => el.classList.remove("blink"), 110); }, 260);
+      }
+      blinkLoop();
+    }, 2200 + Math.random() * 3200);
+  }
+  stage.addEventListener("pointermove", (e) => { pointer = { x: e.clientX, y: e.clientY }; pointerAt = performance.now(); });
+  el.addEventListener("click", (e) => { e.stopPropagation(); hop(); const r = rel(el); Confetti.burst(r.x + r.w / 2, r.y + 10, 18, 4); });
+  addEventListener("resize", () => requestAnimationFrame(place));
+  if (!RM) { requestAnimationFrame(rig); blinkLoop(); } else rig();
+  return { enter, react, hop };
+})();
 
 // #3 deep-links to a slide (handy for design review + OG screenshots); #3p also pauses there.
 const hm = location.hash.match(/^#(\d+)(p?)$/);

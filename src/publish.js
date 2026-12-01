@@ -15,16 +15,19 @@ export function publishable(payload, { hideProjects = false } = {}) {
   return p;
 }
 
-export async function publish(payload) {
+/** extra: { handle?, replace?: { slug, deleteToken } }. Throws an Error with .taken/.suggestion on a 409. */
+export async function publish(payload, extra = {}) {
   const res = await fetch(`${API}/publish`, {
     method: "POST",
     headers: { "content-type": "application/json", "user-agent": "tokenwrapped-cli" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify({ ...payload, ...extra }),
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || `publish failed (${res.status})`);
-  return body; // { url, slug, deleteToken }
+  if (!res.ok) { const e = new Error(body.error || `publish failed (${res.status})`); e.taken = !!body.taken; e.suggestion = body.suggestion; throw e; }
+  return body; // { url, slug, deleteToken, replaced? }
 }
+
+export const toHandle = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
 
 export async function unpublish(slug, deleteToken) {
   const res = await fetch(`${API}/w/${encodeURIComponent(slug)}`, { method: "DELETE", headers: { authorization: `Bearer ${deleteToken}` } });

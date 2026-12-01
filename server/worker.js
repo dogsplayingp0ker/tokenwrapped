@@ -12,7 +12,8 @@ import { safeJSON } from "../src/render-core.js";
 import { demoPayload } from "../src/demo.js";
 
 const MAX_BODY = 200_000;
-const CLI_TARBALL = "yearintokens-0.1.0.tgz";
+const CLI_VERSION = "0.2.1";                       // bump together with package.json
+const CLI_TARBALL = (v) => `yearintokens-${v}.tgz`;
 const SLUG = /^[a-z0-9-]{4,60}$/;
 const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "static", "assets", "favicon.ico", "robots.txt", "cli", "skill"]);
 
@@ -40,7 +41,9 @@ function randomId(n) {
   const alphabet = "abcdefghijkmnpqrstuvwxyz23456789", bytes = crypto.getRandomValues(new Uint8Array(n));
   return [...bytes].map((b) => alphabet[b % alphabet.length]).join("");
 }
-const kebab = (s) => (s || "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20);
+const kebab = (s) => (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+// keep obvious impersonation / abuse out of custom links
+const BLOCKED = /(^|-)(admin|support|official|anthropic|openai|google|cloudflare|login|verify|security|fuck|shit|nazi|porn)(-|$)/;
 function timingSafeEqual(a, b) {
   if (a.length !== b.length) return false;
   let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -65,16 +68,36 @@ export default {
       if (+(req.headers.get("content-length") || 0) > MAX_BODY) return json({ error: "payload too large" }, 413);
       const raw = await req.text();
       if (raw.length > MAX_BODY) return json({ error: "payload too large" }, 413);
-      let payload;
-      try { payload = sanitizePayload(JSON.parse(raw)); } catch (e) { return json({ error: `invalid payload: ${e.message}` }, 400); }
+      let body, payload;
+      try { body = JSON.parse(raw); payload = sanitizePayload(body); } catch (e) { return json({ error: `invalid payload: ${e.message}` }, 400); }
+      const year = payload.stats.year;
 
-      const base = kebab(payload.stats.name);
-      const slug = `${base ? base + "-" : ""}${payload.stats.year}-${randomId(6)}`;
+      // Is the caller replacing a link they already own? (proved with that link's delete token)
+      let replacing = null;
+      if (body.replace && typeof body.replace.slug === "string" && typeof body.replace.deleteToken === "string" && SLUG.test(body.replace.slug)) {
+        const { metadata } = await env.WRAPS.getWithMetadata(`w:${body.replace.slug}`);
+        if (metadata && (await sha256(body.replace.deleteToken)) === metadata.deleteHash) replacing = body.replace.slug;
+      }
+
+      // Custom handle -> tokenwrapped.com/<handle>-<year>; otherwise name-based with a random suffix.
+      let slug;
+      if (body.handle != null) {
+        const handle = kebab(String(body.handle)).slice(0, 30);
+        if (handle.length < 2 || RESERVED.has(handle) || BLOCKED.test(handle)) return json({ error: "That link name isn't allowed. Try another." }, 400);
+        slug = `${handle}-${year}`;
+        if (slug !== replacing && (await env.WRAPS.get(`w:${slug}`)) !== null)
+          return json({ error: `tokenwrapped.com/${slug} is taken.`, taken: true, suggestion: `${handle}-${randomId(3)}` }, 409);
+      } else {
+        const base = kebab(payload.stats.name);
+        slug = `${base ? base + "-" : ""}${year}-${randomId(6)}`;
+      }
+
       const deleteToken = randomId(32);
       await env.WRAPS.put(`w:${slug}`, JSON.stringify(payload), {
         metadata: { deleteHash: await sha256(deleteToken), createdAt: new Date().toISOString() },
       });
-      return json({ url: `${url.origin}/${slug}`, slug, deleteToken });
+      if (replacing && replacing !== slug) await env.WRAPS.delete(`w:${replacing}`);
+      return json({ url: `${url.origin}/${slug}`, slug, deleteToken, replaced: replacing || undefined });
     }
 
     const del = pathname.match(/^\/api\/w\/([a-z0-9-]+)$/);
@@ -93,9 +116,13 @@ export default {
     if (pathname === "/demo") return story(demoPayload(), url.origin, "demo");
     if (pathname === "/privacy") return Response.redirect(`${url.origin}/#privacy`, 302);
     // the CLI, without npm: `npx https://tokenwrapped.com/cli`
-    if (pathname === "/cli" || pathname === "/cli.tgz") {
-      const res = await env.ASSETS.fetch(new Request(`${url.origin}/${CLI_TARBALL}`));
-      return new Response(res.body, { status: res.status, headers: { "content-type": "application/gzip", "cache-control": "public, max-age=300", ...SEC } });
+    // /cli = latest; /cli/<version> = that exact version (a new URL per release, so npx never reuses a stale copy)
+    if (pathname === "/cli/latest.json") return json({ version: CLI_VERSION, url: `${url.origin}/cli/${CLI_VERSION}` });
+    const cv = pathname.match(/^\/cli(?:\.tgz|\/(\d+\.\d+\.\d+)(?:\.tgz)?)?$/);
+    if (cv) {
+      const res = await env.ASSETS.fetch(new Request(`${url.origin}/${CLI_TARBALL(cv[1] || CLI_VERSION)}`));
+      if (!res.ok) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain", ...SEC } });
+      return new Response(res.body, { headers: { "content-type": "application/gzip", "cache-control": cv[1] ? "public, max-age=31536000, immutable" : "public, max-age=300", ...SEC } });
     }
     if (pathname === "/skill" || pathname === "/SKILL.md") return Response.redirect(`${url.origin}/skill.md`, 302);
     if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /$\nAllow: /demo\nDisallow: /\n", { headers: { "content-type": "text/plain" } });

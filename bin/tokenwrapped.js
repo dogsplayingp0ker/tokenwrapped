@@ -11,7 +11,9 @@ import * as gemini from "../src/collectors/gemini.js";
 import { pickAgent, buildPrompt, generateInsights, applyHidden } from "../src/insights.js";
 import { render } from "../src/render.js";
 import { demoPayload } from "../src/demo.js";
-import { publish, publishable, unpublish, API } from "../src/publish.js";
+import { publish, publishable, unpublish, API, toHandle } from "../src/publish.js";
+import os from "node:os";
+import { spawnSync } from "node:child_process";
 
 process.removeAllListeners("warning"); // node:sqlite experimental warning
 
@@ -38,6 +40,7 @@ const { values: opt, positionals } = parseArgs({
     year: { type: "string" }, name: { type: "string" }, out: { type: "string" },
     agent: { type: "string" }, accent: { type: "string" }, "no-agent": { type: "boolean" }, demo: { type: "boolean" },
     yes: { type: "boolean", short: "y" }, "hide-projects": { type: "boolean" }, help: { type: "boolean", short: "h" },
+    handle: { type: "string" }, new: { type: "boolean" },
   },
 });
 
@@ -57,10 +60,25 @@ const HELP = `
     --agent claude|codex|gemini   which local agent writes the story (default: first found)
     --no-agent           numbers only, skip the AI-written story
     --hide-projects      don't publish project names
+    --handle alex        your link: tokenwrapped.com/alex-<year> (publish asks if not given)
+    --new                publish as a new link instead of replacing your last one
     --out DIR            output folder (default: ./tokenwrapped-<year>)
     --demo               build with sample data
     -y, --yes            don't ask for confirmation
 `;
+
+async function askText(q, def = "") {
+  if (opt.yes || !process.stdin.isTTY) return def;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const a = (await rl.question(`${q} ${def ? dim(`(${def}) `) : ""}`)).trim();
+  rl.close();
+  return a || def;
+}
+function guessName() {
+  try { const n = spawnSync("git", ["config", "user.name"], { encoding: "utf8" }).stdout.trim(); if (n) return n.split(/\s+/)[0]; } catch {}
+  try { const u = os.userInfo().username; if (u && !/^(root|user|admin)$/i.test(u)) return u.charAt(0).toUpperCase() + u.slice(1); } catch {}
+  return "";
+}
 
 async function ask(q, def = true) {
   if (opt.yes) return true;
@@ -149,8 +167,13 @@ async function build() {
 
 async function doPublish() {
   if (!fs.existsSync(files.json)) { console.log(`  Nothing to publish yet — run ${bold(CMD)} first.`); process.exit(1); }
-  const payload = publishable(JSON.parse(fs.readFileSync(files.json, "utf8")), { hideProjects: opt["hide-projects"] });
+  const raw = JSON.parse(fs.readFileSync(files.json, "utf8"));
+  // the name on the wrap and the link: --name / --handle, else ask (suggesting git/OS name)
+  const name = (opt.name ?? raw.stats.name ?? (await askText(`  Name to show on your wrap?`, guessName()))) || "";
+  raw.stats.name = name.trim().slice(0, 24) || null;
+  const payload = publishable(raw, { hideProjects: opt["hide-projects"] });
   const s = payload.stats, i = payload.insights;
+  let handle = toHandle(opt.handle ?? (await askText(`  Your link: tokenwrapped.com/____-${s.year}`, toHandle(name))));
   const words = [i.openingLine, i.persona.title && `${i.persona.title} — ${i.persona.line}`, ...i.themes.map((t) => `${t.emoji} ${t.label}: ${t.blurb}`),
     ...i.months.map((m) => `month ${m.month}: ${m.headline}`), i.biggestDay, ...i.funFacts, i.signoff].filter(Boolean);
   console.log(`
@@ -164,9 +187,26 @@ ${words.length ? words.map((w) => `      · ${w}`).join("\n") : dim("      none"
   ${dim(`Anything off? Edit ${files.json}, run '${CMD} render', then publish again.`)}
   ${dim("Use --hide-projects to drop project names.")}
 `);
-  if (!(await ask(`  Publish to ${API.replace(/\/api$/, "")}?`, false))) return;
-  const r = await publish(payload);
+  const prev = !opt.new && fs.existsSync(files.receipt) ? JSON.parse(fs.readFileSync(files.receipt, "utf8")) : null;
+  const where = handle ? `tokenwrapped.com/${handle}-${s.year}` : API.replace(/\/api$/, "").replace(/^https?:\/\//, "");
+  if (!(await ask(`  Publish to ${where}${prev ? ` (replaces ${prev.url.replace(/^https?:\/\//, "")})` : ""}?`, false))) return;
+  let r;
+  for (let tries = 0; ; tries++) {
+    try { r = await publish(payload, { ...(handle ? { handle } : {}), ...(prev ? { replace: { slug: prev.slug, deleteToken: prev.deleteToken } } : {}) }); break; }
+    catch (e) {
+      if (!e.taken || tries > 3) throw e;
+      console.log(`  ${red("✗")} ${e.message}`);
+      if (opt.yes || !process.stdin.isTTY) {        // agents: stop and let the person choose
+        console.log(`  Try another, e.g. --handle ${e.suggestion}`);
+        process.exit(2);
+      }
+      const next = toHandle(await askText(`  Try another link name:`, e.suggestion || ""));
+      if (!next || next === handle) throw e;
+      handle = next;
+    }
+  }
   fs.writeFileSync(files.receipt, JSON.stringify({ ...r, publishedAt: new Date().toISOString() }, null, 2), { mode: 0o600 });
+  if (raw.stats.name !== undefined) fs.writeFileSync(files.json, JSON.stringify(raw, null, 2)); // remember the chosen name
   fs.writeFileSync(files.html, render({ ...payload, url: r.url }));
   console.log(`\n  ${green("✓")} live at ${bold(r.url)}\n  ${dim(`delete token saved to ${files.receipt} — run '${CMD} unpublish' to take it down`)}\n`);
 }
@@ -179,6 +219,20 @@ async function doUnpublish() {
   fs.rmSync(files.receipt);
   console.log(`  ${green("✓")} deleted`);
 }
+
+// Self-update: npx caches URL installs forever, so hop to the newest release when there is one.
+async function maybeUpdate() {
+  if (process.env.TOKENWRAPPED_NO_UPDATE || opt.help) return;
+  const me = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  let latest;
+  try { latest = await (await fetch(`${API.replace(/\/api$/, "")}/cli/latest.json`, { signal: AbortSignal.timeout(2000) })).json(); } catch { return; }
+  const newer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  if (!latest?.version || !newer(latest.version, me)) return;
+  console.log(dim(`  updating tokenwrapped ${me} → ${latest.version}…`));
+  const r = spawnSync("npx", ["--yes", latest.url, ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, TOKENWRAPPED_NO_UPDATE: "1", TOKENWRAPPED_CMD: CMD } });
+  process.exit(r.status ?? 1);
+}
+await maybeUpdate();
 
 const cmd = positionals[0] || "build";
 if (opt.help) console.log(HELP);

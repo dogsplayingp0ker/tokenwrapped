@@ -14,7 +14,7 @@ Run `node -v`. It needs **Node 22.13 or newer**. If it's older, tell the user an
 ## 2. Build it
 
 ```sh
-npx --yes https://tokenwrapped.com/cli --yes
+npx --yes https://tokenwrapped.com/cli/0.2.1 --yes
 ```
 
 (Once it's on npm this is simply `npx yearintokens --yes`.)
@@ -32,13 +32,20 @@ Read `tokenwrapped-<year>/wrapped.json` and show the user, in a short list: the 
 
 ## 4. Publish only when the user asks
 
-If the user wants a share link:
+If the user wants a share link, first ask them two things:
+1. **The name to show** on their wrap (e.g. "Alex").
+2. **Their link**: `tokenwrapped.com/<handle>-<year>`. Suggest their name in lowercase (e.g. `alex`); letters, numbers and dashes only.
+
+Then run, from the same folder:
 
 ```sh
-npx --yes https://tokenwrapped.com/cli publish --yes
+npx --yes https://tokenwrapped.com/cli/0.2.1 publish --yes --name "Alex" --handle alex
 ```
 
-This uploads only the numbers and the short story text (no transcripts, no prompts) and prints a link like `tokenwrapped.com/alex-2026-xxxxxx`. Give them the link. It can be removed anytime with `... unpublish --yes` from the same folder.
+- This uploads only the numbers and the short story text (no transcripts, no prompts) and prints their link, e.g. `tokenwrapped.com/alex-2026`.
+- If it says the link is taken, it prints a suggestion; ask the user which they want and run it again with the new `--handle`.
+- Publishing again from the same folder **replaces** their previous link (the old one is deleted). Add `--new` to keep both.
+- Remove it anytime with `... unpublish --yes` from the same folder.
 
 ## Rules
 

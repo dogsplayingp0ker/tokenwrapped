@@ -150,7 +150,7 @@ export class Aggregator {
       clock: { peakHour, type: clockType, nightShare: +(night / sumH).toFixed(3), weekendShare: +(weekend / sumW).toFixed(3) },
       sources: [...this.sources.entries()].map(([k, s]) => ({
         id: k, label: SOURCE_LABEL[k] || k, tokens: s.tokens, output: s.output, sessions: s.sessions.size, prompts: s.prompts, steps: s.steps,
-        tokensKnown: k !== "antigravity",
+        tokensKnown: s.tokens > 0,
       })).filter((s) => s.sessions || s.tokens).sort((a, b) => b.tokens - a.tokens || b.sessions - a.sessions),
       models: [...this.models.entries()].filter(([m]) => m !== "unknown" || this.models.size === 1).map(([m, v]) => ({
         id: m, label: prettyModel(m), provider: providerOf(m), tokens: v.tokens, output: v.output, sessions: v.sessions.size,

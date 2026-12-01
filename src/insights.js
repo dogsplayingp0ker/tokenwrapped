@@ -9,7 +9,7 @@ import { sanitizeInsights } from "./validate.js";
 const AGENTS = [
   { id: "claude", bin: "claude", args: () => ["-p", "--output-format", "text"], label: "Claude Code" },
   { id: "codex", bin: "codex", args: (out) => ["exec", "--skip-git-repo-check", "--sandbox", "read-only", "--output-last-message", out, "-"], label: "Codex" },
-  { id: "gemini", bin: "gemini", args: () => ["-p", "-"], label: "Gemini CLI" },
+  { id: "gemini", bin: "gemini", args: () => ["-p", "Follow the instructions in the input above and reply with only the JSON object."], label: "Gemini CLI" },
 ];
 
 const has = (bin) => spawnSync(process.platform === "win32" ? "where" : "which", [bin], { stdio: "ignore" }).status === 0;

@@ -43,12 +43,16 @@ Needs Node 22.13 or newer. No dependencies. Works on phones and desktop: the sto
 | Agent | Where | What we get |
 |---|---|---|
 | Claude Code | `~/.claude/projects/**/*.jsonl`, plus `history.jsonl` and `stats-cache.json` as fallback | exact tokens per message, model, cwd, tools, prompts |
-| Codex | `~/.codex/sessions/**/*.jsonl` | cumulative `token_count` → deltas, model, tools, prompts |
+| Codex | `~/.codex/sessions/**/*.jsonl` + `~/.codex/state_<n>.sqlite` (`threads`) | per-message deltas from session files; for conversations whose file Codex already deleted, the per-conversation `tokens_used` total (= input incl. cached + output) dated by creation |
 | Cursor | `globalStorage/state.vscdb` (SQLite) | per-bubble `tokenCount`, composer model, prompts |
 | Gemini CLI | `~/.gemini/tmp/*/chats/session-*.json` | per-message tokens, model, tools |
 | Antigravity | `~/.gemini/antigravity-cli/conversations/*.db` | sessions + steps (token protobuf not decoded yet) |
 
 > Claude Code deletes transcripts after 30 days by default. Set `"cleanupPeriodDays": 400` in `~/.claude/settings.json` to keep a full year.
+
+## How dates and tokens are counted
+
+The year runs Jan 1 – Dec 31 in your local timezone; each token is dated by when its message (or, for older Codex conversations, the conversation) happened. Tokens = input + cached input + output, as each agent recorded them. Every wrap ends with a receipt slide listing each source's date range and method, and the CLI prints the same.
 
 ## Slides
 

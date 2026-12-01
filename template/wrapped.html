@@ -325,8 +325,22 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
   .pill{font-size:1.2cqw;padding:1cqw 1.5cqw;border-radius:.8cqw}
   .url{font-size:1cqw;margin-top:1.2cqw}
 
+  .receipt{margin-top:0;border-radius:1cqw}
+  .receipt .rhead,.receipt .rtotal{padding:.9cqw 1.3cqw;font-size:.85cqw}.receipt .rtotal{font-size:1.1cqw}
+  .receipt .rrow{padding:.9cqw 1.3cqw}.receipt .rtop{font-size:1.25cqw}.receipt .rtop span{font-size:1.1cqw}
+  .receipt .rwhen{font-size:1cqw}.receipt .rwhy{font-size:.9cqw}
   .tok{width:4.6cqw;height:5.1cqw;margin:-2.9cqw 0 0 -2.3cqw}
 }
+
+/* receipt */
+.receipt{margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--subtle);font-family:var(--mono);overflow:hidden}
+.receipt .rhead,.receipt .rtotal{display:flex;justify-content:space-between;padding:9px 12px;font:500 10.5px/1 var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.receipt .rtotal{border-top:1px solid var(--line);color:var(--ink);font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+.receipt .rrow{padding:9px 12px;border-top:1px dashed var(--line)}
+.receipt .rtop{display:flex;justify-content:space-between;gap:10px;font:600 13px/1.3 var(--sans)}
+.receipt .rtop span{font:500 12px/1.3 var(--mono);color:var(--accent)}
+.receipt .rwhen{font:500 11.5px/1.45 var(--mono);color:var(--ink);margin-top:3px}
+.receipt .rwhy{font:400 10.5px/1.45 var(--mono);color:var(--muted);margin-top:2px}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}
 </style>
 <!--TW_ANALYTICS-->
@@ -607,6 +621,27 @@ add({ id: "persona", mood: 4, dur: 8500 }, () => {
   ];
 });
 
+if (S.coverage?.sources?.length) add({ id: "receipt", mood: 1, dur: 9000 }, () => {
+  const md = (d) => { const x = new Date(d + "T12:00:00"); return `${MONTHS[x.getMonth()]} ${x.getDate()}`; };
+  const rows = S.coverage.sources.filter((c) => c.yearTokens || c.from || c.activityFrom);
+  const allTime = S.coverage.allTimeTokens || 0;
+  const zone = S.method?.timezone ? S.method.timezone.replace(/_/g, " ") : "your local time";
+  return [
+    R("kicker", 0, "The receipts"),
+    R("h", .1, "Where these numbers ", h("em", {}, "came from")),
+    R("sub", .3, `${S.method?.year || "This year"} · days in ${zone} · tokens = input + cached + output, as each agent logged them.`),
+    allTime > S.totals.tokens * 1.01 ? R("hand", .5, `all time on this computer: ${short(allTime)} tokens`) : null,
+    h("div", { class: "receipt" },
+      R("rhead", .35, h("span", {}, "tokenwrapped · receipt"), h("span", {}, String(S.year))),
+      ...rows.map((c, i) => R("rrow", .45 + i * .12,
+        h("div", { class: "rtop" }, c.label, h("span", {}, c.yearTokens ? `${short(c.yearTokens)} tokens` : "—")),
+        h("div", { class: "rwhen" }, c.from ? `${md(c.from)} – ${md(c.to)}` : `no ${S.year} activity${c.allTimeFrom ? ` (data since ${c.allTimeFrom.slice(0, 7)})` : ""}`,
+          c.activityFrom ? `  ·  prompts back to ${md(c.activityFrom)}` : ""),
+        c.note ? h("div", { class: "rwhy" }, c.note) : null)),
+      R("rtotal", .45 + rows.length * .12, h("span", {}, "total"), h("span", {}, `${short(S.totals.tokens)} tokens`))),
+  ];
+});
+
 add({ id: "summary", dur: 0, mood: 0 }, () => {
   const mini = h("div", { class: "minical" });
   const jan1 = new Date(S.year, 0, 1), start = new Date(jan1); start.setDate(1 - jan1.getDay());
@@ -650,7 +685,7 @@ slides.forEach((s, i) => {
   [...s.el.children].forEach((c, i) => {
     if (c.classList.contains("stamp")) return;            // absolutely positioned; stays on the slide
     c.style.order = i;                                    // keeps the phone order inside display:contents
-    (c.matches(".term,.cal,.daypage,.hbars,.rank,.clockwrap,.stickers,.months,.card,.unit") || c.querySelector(":scope > .big") ? colB : colA).append(c);
+    (c.matches(".term,.cal,.daypage,.hbars,.rank,.clockwrap,.stickers,.months,.card,.unit,.receipt") || c.querySelector(":scope > .big") ? colB : colA).append(c);
   });
   s.el.prepend(colA, colB);
   root.append(s.el);
@@ -865,6 +900,7 @@ const Mascot = (() => {
     projects: { at: ".rank", ax: 1, ay: 1, dx: -28, dy: 46, look: ".rank li .t" },
     tools:    { at: ".hbars", ax: 1, ay: 1, dx: -28, dy: 48, look: ".fill" },
     persona:  { at: ".persona .title", ax: 1, ay: 0, dx: -26, dy: -30, mood: "happy", hop: true },
+    receipt:  { at: ".receipt", ax: 1, ay: 1, dx: -28, dy: 40, look: ".receipt .rrow", phoneAway: true },
     summary:  { at: ".actions", ax: 1, ay: .5, dx: -30, dy: -6, mood: "happy", party: ".card" },
   };
   let pose = null, mood = "idle", lookFn = null, pointer = null, pointerAt = 0, lx = 0, ly = .25, timers = [];
@@ -875,7 +911,7 @@ const Mascot = (() => {
   const DESK = matchMedia("(min-width:900px) and (min-aspect-ratio:4/3)");
   function place() {
     const sl = slides[cur].el, pp = pose && (DESK.matches && pose.desk ? { ...pose, ...pose.desk } : pose), anchor = pp && sl.querySelector(pp.at);
-    if (!anchor) { el.classList.add("away"); return; }
+    if (!anchor || (pp.phoneAway && !DESK.matches)) { el.classList.add("away"); return; }
     const r = rel(anchor);
     const x = Math.min(r.W - 30, Math.max(30, r.x + r.w * pp.ax + pp.dx)), y = Math.min(r.H - 34, Math.max(64, r.y + r.h * pp.ay + pp.dy));
     el.style.left = (x / r.W * 100) + "%"; el.style.top = (y / r.H * 100) + "%";

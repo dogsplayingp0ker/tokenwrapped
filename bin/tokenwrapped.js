@@ -130,6 +130,15 @@ async function build() {
   ${bold(compact(stats.totals.tokens))} tokens · ${n(stats.totals.prompts)} prompts · ${n(stats.totals.sessions)} sessions · ${stats.totals.activeDays} active days
   ${dim("top model")}  ${stats.models[0]?.label ?? "—"}    ${dim("top agent")}  ${stats.sources[0]?.label ?? "—"}    ${dim("streak")}  ${stats.totals.longestStreak} days
 `);
+  // the receipt: which dates each source actually covered, and how it was counted
+  console.log(dim(`  data used (${stats.method.year}, days in ${stats.method.timezone}):`));
+  for (const c of stats.coverage.sources) {
+    const range = c.from ? `${c.from} → ${c.to}` : `no ${year} activity`;
+    console.log(`    ${c.label.padEnd(12)} ${range.padEnd(26)} ${c.yearTokens ? compact(c.yearTokens).padStart(6) + " tokens" : ""}${c.activityFrom ? dim(`  (prompts back to ${c.activityFrom})`) : ""}`);
+    console.log(dim(`    ${"".padEnd(12)} ${c.note}`));
+  }
+  if (stats.coverage.allTimeTokens > stats.totals.tokens * 1.01) console.log(dim(`  all time on this computer: ${compact(stats.coverage.allTimeTokens)} tokens`));
+  console.log("");
 
   let insights = {};
   const agent = opt["no-agent"] ? null : pickAgent(opt.agent);

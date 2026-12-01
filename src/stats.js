@@ -20,10 +20,23 @@ export class Aggregator {
     this.hours = new Array(24).fill(0);
     this.weekdays = new Array(7).fill(0);
     this.months = new Array(12).fill(0);
-    this.totals = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, prompts: 0, toolCalls: 0 };
+    this.totals = { input: 0, cacheRead: 0, cacheWrite: 0, output: 0, unsplit: 0, prompts: 0, toolCalls: 0 };
+    this.cov = new Map();       // source -> { allTokens, allFirst, allLast, yearFirst, yearLast, exact, unsplit, unsplitSessions:Set }
     this.prompts = [];          // for the agent digest only — never published
   }
   inYear(ts) { return ts >= this.start && ts < this.end; }
+  /** what each source actually covered, all-time and in this year */
+  track(source, ts, tokens = 0, e = null) {
+    if (!ts) return;
+    let c = this.cov.get(source);
+    if (!c) this.cov.set(source, (c = { allTokens: 0, allFirst: ts, allLast: ts, yearFirst: null, yearLast: null, tokFirst: null, tokLast: null, exact: 0, unsplit: 0, unsplitSessions: new Set() }));
+    c.allTokens += tokens; c.allFirst = Math.min(c.allFirst, ts); c.allLast = Math.max(c.allLast, ts);
+    if (this.inYear(ts)) {
+      c.yearFirst = c.yearFirst == null ? ts : Math.min(c.yearFirst, ts); c.yearLast = c.yearLast == null ? ts : Math.max(c.yearLast, ts);
+      if (tokens) { c.tokFirst = c.tokFirst == null ? ts : Math.min(c.tokFirst, ts); c.tokLast = c.tokLast == null ? ts : Math.max(c.tokLast, ts); }
+      if (e?.unsplit) { c.unsplit += e.unsplit; c.unsplitSessions.add(e.session); } else if (tokens) c.exact += tokens;
+    }
+  }
   src(s) {
     if (!this.sources.has(s)) this.sources.set(s, { tokens: 0, output: 0, sessions: new Set(), prompts: 0, steps: 0 });
     return this.sources.get(s);
@@ -50,11 +63,13 @@ export class Aggregator {
   }
 
   usage(e) {
+    const unsplit = e.unsplit || 0;   // a per-conversation total whose input/cached/output split isn't known
+    const tokens = e.input + e.cacheRead + e.cacheWrite + e.output + unsplit;
+    this.track(e.source, e.ts, tokens, e);
     if (!this.inYear(e.ts)) return;
-    const tokens = e.input + e.cacheRead + e.cacheWrite + e.output;
     if (!tokens) return;
     const t = this.totals;
-    t.input += e.input; t.cacheRead += e.cacheRead; t.cacheWrite += e.cacheWrite; t.output += e.output;
+    t.input += e.input; t.cacheRead += e.cacheRead; t.cacheWrite += e.cacheWrite; t.output += e.output; t.unsplit += unsplit;
     const project = projectName(e.cwd);
     const key = this.touchSession(e.source, e.session, e.ts, project, tokens);
 
@@ -76,6 +91,7 @@ export class Aggregator {
   }
 
   prompt(e) {
+    this.track(e.source, e.ts);
     if (!this.inYear(e.ts)) return;
     this.totals.prompts++;
     const project = projectName(e.cwd);
@@ -97,6 +113,7 @@ export class Aggregator {
   }
 
   session(e) {
+    this.track(e.source, e.ts);
     if (!this.inYear(e.ts)) return;
     this.touchSession(e.source, e.session, e.ts, null);
     this.src(e.source).steps += e.steps || 0;
@@ -104,7 +121,7 @@ export class Aggregator {
 
   finish({ name } = {}) {
     const t = this.totals;
-    const totalTokens = t.input + t.cacheRead + t.cacheWrite + t.output;
+    const totalTokens = t.input + t.cacheRead + t.cacheWrite + t.output + t.unsplit;
     const dayList = [...this.days.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
     const active = dayList.filter(([, d]) => d.tokens > 0 || d.prompts > 0);
 
@@ -137,7 +154,7 @@ export class Aggregator {
       generatedAt: new Date().toISOString(),
       totals: {
         tokens: totalTokens, output: t.output, input: t.input, cacheRead: t.cacheRead, cacheWrite: t.cacheWrite,
-        cacheRate: totalTokens ? (t.cacheRead / (t.input + t.cacheRead + t.cacheWrite || 1)) : 0,
+        cacheRate: (t.input + t.cacheRead + t.cacheWrite) ? t.cacheRead / (t.input + t.cacheRead + t.cacheWrite) : 0,   // exact data only
         prompts: t.prompts, toolCalls: t.toolCalls, sessions: this.sessions.size,
         activeDays: active.length, longestStreak: longest, longestStreakEnd: longestEnd,
         models: this.models.size, projects: this.projects.size,
@@ -170,7 +187,30 @@ export class Aggregator {
         project: longestSession.project || null, date: dayKey(longestSession.first), prompts: longestSession.prompts,
       } : null,
       firstPrompt: this.prompts.length ? { date: dayKey(Math.min(...this.prompts.map((p) => p.ts))) } : null,
+      coverage: this.coverage(),
+      method: { year: `Jan 1 – Dec 31 ${this.year}`, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "local time",
+        tokens: "input + cached input + output (reasoning included), as each agent records it" },
     };
+  }
+
+  coverage() {
+    const NOTE = {
+      "claude-code": (c) => (c.tokFirst && c.tokFirst > this.start + 31 * 864e5 ? "Claude Code auto-deletes logs after 30 days, so earlier days are missing" : "per message"),
+      codex: (c) => (c.unsplit ? `exact for recent chats; ${c.unsplitSessions.size} older chats from Codex's saved totals` : "per message"),
+      cursor: () => "per message", "gemini-cli": () => "per message",
+      antigravity: (c) => (c.exact ? "per reply, from Antigravity's local database" : "conversations only; no token counts found"),
+    };
+    const out = [];
+    for (const [src, c] of this.cov) {
+      out.push({ id: src, label: SOURCE_LABEL[src] || src,
+        from: c.tokFirst ? dayKey(c.tokFirst) : null, to: c.tokLast ? dayKey(c.tokLast) : null,
+        activityFrom: c.yearFirst && (!c.tokFirst || c.yearFirst < c.tokFirst) ? dayKey(c.yearFirst) : null,
+        yearTokens: Math.round(c.exact + c.unsplit),
+        allTimeTokens: Math.round(c.allTokens), allTimeFrom: dayKey(c.allFirst),
+        note: c.yearFirst ? (NOTE[src] || (() => "per message"))(c) : `nothing from ${this.year} on this computer (data since ${dayKey(c.allFirst).slice(0, 7)})` });
+    }
+    const all = out.reduce((a, x) => a + x.allTimeTokens, 0);
+    return { sources: out.sort((a, b) => b.allTimeTokens - a.allTimeTokens), allTimeTokens: all };
   }
 
   /** A privacy-limited sample of prompts for the local agent. Scrubbed, truncated, spread evenly across the year. */

@@ -13,7 +13,7 @@ import { demoPayload } from "../src/demo.js";
 import { analyticsSnippet, proxyIngest, serverEvent } from "./analytics.js";
 
 const MAX_BODY = 200_000;
-const CLI_VERSION = "0.2.3";                       // bump together with package.json
+const CLI_VERSION = "0.2.4";                       // bump together with package.json
 const CLI_TARBALL = (v) => `yearintokens-${v}.tgz`;
 const SLUG = /^[a-z0-9-]{4,60}$/;
 const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "static", "assets", "favicon.ico", "robots.txt", "cli", "skill"]);

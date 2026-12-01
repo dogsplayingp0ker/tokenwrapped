@@ -33,7 +33,7 @@ export function sanitizeStats(s) {
   return {
     version: 1, year, name: nul(s.name, 24), generatedAt: nul(s.generatedAt, 30),
     totals: {
-      tokens: int(t.tokens), output: int(t.output), input: int(t.input), cacheRead: int(t.cacheRead), cacheWrite: int(t.cacheWrite),
+      tokens: int(t.tokens), output: int(t.output), input: int(t.input), cacheRead: int(t.cacheRead), cacheWrite: int(t.cacheWrite), unsplit: int(t.unsplit),
       cacheRate: flt(t.cacheRate, 1), prompts: int(t.prompts), toolCalls: int(t.toolCalls), sessions: int(t.sessions),
       activeDays: int(t.activeDays, 366), longestStreak: int(t.longestStreak, 366), longestStreakEnd: day(t.longestStreakEnd),
       models: int(t.models, 999), projects: int(t.projects, 9999), wordsWritten: int(t.wordsWritten), novels: flt(t.novels, 1e9),
@@ -48,6 +48,12 @@ export function sanitizeStats(s) {
     biggestDay: s.biggestDay && day(s.biggestDay.date) ? { date: day(s.biggestDay.date), tokens: int(s.biggestDay.tokens), prompts: int(s.biggestDay.prompts), sessions: int(s.biggestDay.sessions), project: nul(s.biggestDay.project, 40) } : null,
     longestSession: s.longestSession ? { hours: flt(s.longestSession.hours, 1e4), source: str(s.longestSession.source, 24), project: nul(s.longestSession.project, 40), date: day(s.longestSession.date), prompts: int(s.longestSession.prompts) } : null,
     firstPrompt: s.firstPrompt && day(s.firstPrompt.date) ? { date: day(s.firstPrompt.date) } : null,
+    coverage: s.coverage ? {
+      allTimeTokens: int(s.coverage.allTimeTokens),
+      sources: arr(s.coverage.sources, 8).map((c) => ({ id: str(c?.id, 24), label: str(c?.label, 24), from: day(c?.from), to: day(c?.to), activityFrom: day(c?.activityFrom),
+        yearTokens: int(c?.yearTokens), allTimeTokens: int(c?.allTimeTokens), allTimeFrom: day(c?.allTimeFrom), note: str(c?.note, 160) })).filter((c) => c.label),
+    } : null,
+    method: s.method ? { year: str(s.method.year, 40), timezone: str(s.method.timezone, 48), tokens: str(s.method.tokens, 120) } : null,
   };
 }
 

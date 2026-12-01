@@ -614,7 +614,7 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
     h("div", { class: "spacer" }),
     R("actions", 1, shareBtn, h("button", { class: "pill", onclick: (e) => { e.stopPropagation(); go(0); } }, "Replay")),
     R("url", 1.1, (URL_ || "tokenwrapped.com").replace(/^https?:\/\//, "")),
-    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → tokenwrapped.com")),
+    R("url", 1.2, h("a", { href: "https://tokenwrapped.com/?ref=wrap", target: "_top", onclick: () => track("make_yours_clicked"), style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → tokenwrapped.com")),
   ];
 });
 

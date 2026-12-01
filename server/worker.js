@@ -124,14 +124,35 @@ export default {
     if (pathname === "/privacy") return Response.redirect(`${url.origin}/#privacy`, 302);
     // the CLI, without npm: `npx https://tokenwrapped.com/cli`
     // /cli = latest; /cli/<version> = that exact version (a new URL per release, so npx never reuses a stale copy)
-    if (pathname === "/cli/latest.json") return json({ version: CLI_VERSION, url: `${url.origin}/cli/${CLI_VERSION}` });
+    if (pathname === "/cli/latest.json") {
+      serverEvent(ctx, "cli_started", { latest: CLI_VERSION });   // the CLI checks for updates on every run; nothing about the machine is sent
+      return json({ version: CLI_VERSION, url: `${url.origin}/cli/${CLI_VERSION}` });
+    }
     const cv = pathname.match(/^\/cli(?:\.tgz|\/(\d+\.\d+\.\d+)(?:\.tgz)?)?$/);
     if (cv) {
       const res = await env.ASSETS.fetch(new Request(`${url.origin}/${CLI_TARBALL(cv[1] || CLI_VERSION)}`));
       if (!res.ok) return new Response("Not found", { status: 404, headers: { "content-type": "text/plain", ...SEC } });
+      if (req.method === "GET") serverEvent(ctx, "cli_downloaded", { version: cv[1] || CLI_VERSION, via: cv[1] ? "versioned" : "latest" });
       return new Response(res.body, { headers: { "content-type": "application/gzip", "cache-control": cv[1] ? "public, max-age=31536000, immutable" : "public, max-age=300", ...SEC } });
     }
     if (pathname === "/skill" || pathname === "/SKILL.md") return Response.redirect(`${url.origin}/skill.md`, 302);
+    if (pathname === "/skill.md") {
+      const res = await env.ASSETS.fetch(new Request(`${url.origin}/_skill.md`));
+      if (req.method === "GET") serverEvent(ctx, "skill_fetched", { agent: /claude/i.test(req.headers.get("user-agent") || "") ? "claude" : "other" });
+      return new Response(res.body, { status: res.status, headers: { "content-type": "text/markdown; charset=utf-8", "cache-control": "no-store", ...SEC } });
+    }
+    // private numbers for the owner: GET /api/admin/stats with the admin token
+    if (pathname === "/api/admin/stats" && req.method === "GET") {
+      const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      if (!env.ADMIN_TOKEN || !timingSafeEqual(token, env.ADMIN_TOKEN)) return json({ error: "not found" }, 404);
+      let cursor, total = 0; const byDay = {};
+      do {
+        const page = await env.WRAPS.list({ prefix: "w:", cursor });
+        for (const k of page.keys) { total++; const d = (k.metadata?.createdAt || "").slice(0, 10) || "unknown"; byDay[d] = (byDay[d] || 0) + 1; }
+        cursor = page.list_complete ? null : page.cursor;
+      } while (cursor);
+      return json({ wraps_live: total, by_day: byDay, cli_version: CLI_VERSION });
+    }
     if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /$\nAllow: /demo\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
 
     const slug = pathname.slice(1).replace(/\/$/, "");

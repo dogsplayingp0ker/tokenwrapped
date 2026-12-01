@@ -3,14 +3,19 @@
 Your year in tokens: a Wrapped for every AI agent you use. **[tokenwrapped.com](https://tokenwrapped.com)** · npm: [`yearintokens`](https://www.npmjs.com/package/yearintokens)
 
 ```sh
-npx yearintokens            # scan local transcripts → your agent writes the story → wrapped.html
-npx yearintokens publish    # upload and get a tokenwrapped.com/<you> link
-npx yearintokens unpublish  # take it down
+npx https://tokenwrapped.com/cli            # scan local transcripts → your agent writes the story → wrapped.html
+npx https://tokenwrapped.com/cli publish    # upload and get a tokenwrapped.com/<you> link
+npx https://tokenwrapped.com/cli unpublish  # take it down
 ```
+
+Or tell any agent (Claude Code, Codex, Cursor): **"Make my tokenwrapped. Follow https://tokenwrapped.com/skill.md"**.
+As a Claude Code skill: `curl -fsSL https://tokenwrapped.com/skill.md --create-dirs -o ~/.claude/skills/tokenwrapped/SKILL.md`, then `/tokenwrapped`.
+
+(Coming to npm as `npx yearintokens`.)
 
 Options: `--year 2025`, `--name "Alex"`, `--accent green|blue|purple|orange|pink|mono`, `--agent claude|codex|gemini`, `--no-agent`, `--hide-projects`, `--demo`.
 
-Needs Node 22.13 or newer. No dependencies.
+Needs Node 22.13 or newer. No dependencies. Works on phones and desktop: the story switches to a 16:9 two-column layout on wide screens.
 
 ## How it works
 

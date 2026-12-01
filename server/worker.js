@@ -12,8 +12,9 @@ import { safeJSON } from "../src/render-core.js";
 import { demoPayload } from "../src/demo.js";
 
 const MAX_BODY = 200_000;
+const CLI_TARBALL = "yearintokens-0.1.0.tgz";
 const SLUG = /^[a-z0-9-]{4,60}$/;
-const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "static", "assets", "favicon.ico", "robots.txt"]);
+const RESERVED = new Set(["api", "demo", "about", "privacy", "admin", "www", "static", "assets", "favicon.ico", "robots.txt", "cli", "skill"]);
 
 const csp = (frameAncestors) => [
   "default-src 'none'",
@@ -91,6 +92,12 @@ export default {
     if (pathname === "/") return html(LANDING, { frame: "'none'" });
     if (pathname === "/demo") return story(demoPayload(), url.origin, "demo");
     if (pathname === "/privacy") return Response.redirect(`${url.origin}/#privacy`, 302);
+    // the CLI, without npm: `npx https://tokenwrapped.com/cli`
+    if (pathname === "/cli" || pathname === "/cli.tgz") {
+      const res = await env.ASSETS.fetch(new Request(`${url.origin}/${CLI_TARBALL}`));
+      return new Response(res.body, { status: res.status, headers: { "content-type": "application/gzip", "cache-control": "public, max-age=300", ...SEC } });
+    }
+    if (pathname === "/skill" || pathname === "/SKILL.md") return Response.redirect(`${url.origin}/skill.md`, 302);
     if (pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /$\nAllow: /demo\nDisallow: /\n", { headers: { "content-type": "text/plain" } });
 
     const slug = pathname.slice(1).replace(/\/$/, "");

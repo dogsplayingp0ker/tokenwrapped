@@ -16,6 +16,17 @@ import { publish, publishable, unpublish, API } from "../src/publish.js";
 process.removeAllListeners("warning"); // node:sqlite experimental warning
 
 const tty = process.stdout.isTTY;
+// how the user launched us, so hints are copy-pasteable (npx yearintokens, npx <url>, or a global install)
+function launchSpec() {
+  if (/^https?:/.test(process.env.npm_config_package || "")) return process.env.npm_config_package;
+  try { // npx keeps the spec in ~/.npm/_npx/<hash>/package.json next to the installed copy
+    const pj = JSON.parse(fs.readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));
+    const spec = pj.dependencies?.yearintokens;
+    if (spec && /^https?:/.test(spec)) return spec;
+  } catch {}
+  return null;
+}
+const CMD = process.env.TOKENWRAPPED_CMD || (launchSpec() ? `npx ${launchSpec()}` : "npx yearintokens");
 const c = (code) => (s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : String(s));
 const green = c("32"), dim = c("2"), bold = c("1"), red = c("31");
 const n = (x) => Math.round(x).toLocaleString("en-US");
@@ -34,10 +45,10 @@ const HELP = `
   ${bold("tokenwrapped")} — your year in tokens, across every agent.
 
   ${bold("Usage")}
-    npx yearintokens                 scan transcripts, write the story, build wrapped.html
-    npx yearintokens render          re-render after hand-editing wrapped.json
-    npx yearintokens publish         upload it and get a share link
-    npx yearintokens unpublish       take it down
+    ${CMD}                 scan transcripts, write the story, build wrapped.html
+    ${CMD} render          re-render after hand-editing wrapped.json
+    ${CMD} publish         upload it and get a share link
+    ${CMD} unpublish       take it down
 
   ${bold("Options")}
     --year 2026          which year (default: this year)
@@ -130,14 +141,14 @@ async function build() {
   fs.writeFileSync(files.json, JSON.stringify(payload, null, 2));
   fs.writeFileSync(files.html, render(payload));
   console.log(`  ${green("✓")} ${bold("wrapped.html")} → ${files.html}
-  ${dim("open it, press → or tap to play.  When you like it:")}  npx yearintokens publish
+  ${dim("open it, press → or tap to play.  When you like it:")}  ${CMD} publish
 `);
   if (claudeFound) console.log(dim(`  tip: Claude Code deletes transcripts after 30 days by default. Add "cleanupPeriodDays": 400 to
        ~/.claude/settings.json so next year's wrapped has the whole year.\n`));
 }
 
 async function doPublish() {
-  if (!fs.existsSync(files.json)) { console.log(`  Nothing to publish yet — run ${bold("npx yearintokens")} first.`); process.exit(1); }
+  if (!fs.existsSync(files.json)) { console.log(`  Nothing to publish yet — run ${bold(CMD)} first.`); process.exit(1); }
   const payload = publishable(JSON.parse(fs.readFileSync(files.json, "utf8")), { hideProjects: opt["hide-projects"] });
   const s = payload.stats, i = payload.insights;
   const words = [i.openingLine, i.persona.title && `${i.persona.title} — ${i.persona.line}`, ...i.themes.map((t) => `${t.emoji} ${t.label}: ${t.blurb}`),
@@ -150,14 +161,14 @@ async function doPublish() {
     words written about you:
 ${words.length ? words.map((w) => `      · ${w}`).join("\n") : dim("      none")}
 
-  ${dim(`Anything off? Edit ${files.json}, run 'npx yearintokens render', then publish again.`)}
+  ${dim(`Anything off? Edit ${files.json}, run '${CMD} render', then publish again.`)}
   ${dim("Use --hide-projects to drop project names.")}
 `);
   if (!(await ask(`  Publish to ${API.replace(/\/api$/, "")}?`, false))) return;
   const r = await publish(payload);
   fs.writeFileSync(files.receipt, JSON.stringify({ ...r, publishedAt: new Date().toISOString() }, null, 2), { mode: 0o600 });
   fs.writeFileSync(files.html, render({ ...payload, url: r.url }));
-  console.log(`\n  ${green("✓")} live at ${bold(r.url)}\n  ${dim(`delete token saved to ${files.receipt} — run 'npx yearintokens unpublish' to take it down`)}\n`);
+  console.log(`\n  ${green("✓")} live at ${bold(r.url)}\n  ${dim(`delete token saved to ${files.receipt} — run '${CMD} unpublish' to take it down`)}\n`);
 }
 
 async function doUnpublish() {
@@ -173,7 +184,7 @@ const cmd = positionals[0] || "build";
 if (opt.help) console.log(HELP);
 else if (cmd === "build") await build();
 else if (cmd === "render") {
-  if (!fs.existsSync(files.json)) { console.log(`  No ${files.json} yet — run ${bold("npx yearintokens")} first.`); process.exit(1); }
+  if (!fs.existsSync(files.json)) { console.log(`  No ${files.json} yet — run ${bold(CMD)} first.`); process.exit(1); }
   fs.writeFileSync(files.html, render(JSON.parse(fs.readFileSync(files.json, "utf8"))));
   console.log(`  ${green("✓")} re-rendered ${files.html}`);
 }

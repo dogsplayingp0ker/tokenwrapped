@@ -8,11 +8,12 @@
     "tokenwrapped": "bin/tokenwrapped.js"
   },
   "files": [
-    "bin",
-    "src",
-    "template/wrapped.html",
+    "LICENSE",
     "README.md",
-    "LICENSE"
+    "bin",
+    "skill",
+    "src",
+    "template/wrapped.html"
   ],
   "engines": {
     "node": ">=22.13"

@@ -5,3 +5,4 @@ tokenwrapped-*/
 .published.json
 *.log
 .DS_Store
+server/public/*.tgz

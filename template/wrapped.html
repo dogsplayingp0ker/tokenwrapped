@@ -238,6 +238,41 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 .tok[data-mood="sleepy"] .zz{display:inline;animation:zz 2.4s var(--ease) infinite}
 @keyframes zz{0%{opacity:0;transform:translate(0,0)}30%{opacity:1}100%{opacity:0;transform:translate(8px,-14px)}}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:13}
+
+/* ---------- desktop: 16:9 stage, words left, visual right ---------- */
+.colA,.colB{display:contents}
+@media (min-width:900px) and (min-aspect-ratio:4/3){
+  .stage{width:min(94vw,calc(94dvh*16/9));height:min(94dvh,calc(94vw*9/16));border:1px solid var(--line);border-radius:14px}
+  .slide{flex-direction:row;align-items:center;gap:6cqw;padding:6.5cqw 6cqw 4cqw}
+  .colA,.colB{display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .colA{flex:.9}.colB{flex:1.1}
+  .colB:empty{display:none}
+  .colA>.spacer,.colB>.spacer{display:none}
+  .kicker{font-size:clamp(11px,.95cqw,14px)}
+  .h{font-size:clamp(28px,3.5cqw,56px)}
+  .sub{font-size:clamp(15px,1.3cqw,20px)}
+  .hand{font-size:clamp(12px,1cqw,16px);margin-top:14px}
+  .cover .logo{font-size:clamp(48px,6.2cqw,100px)}
+  .term{font-size:clamp(12px,1.05cqw,16px)}
+  .big{font-size:min(120px,calc(40cqw / var(--n,8)))!important;white-space:nowrap}
+  .total .stamp{top:auto!important;bottom:13%;right:6cqw!important}
+  .unit{font-size:clamp(14px,1.2cqw,18px)}
+  .cal{grid-template-columns:repeat(4,1fr);gap:1.1cqw 1.6cqw;margin-top:0}
+  .statrow{max-width:520px}
+  .daypage .date b{font-size:clamp(56px,5.5cqw,88px)}
+  .daypage .lines{font-size:clamp(13px,1.1cqw,17px)}
+  .rank li:first-child .t{font-size:clamp(22px,2.4cqw,36px)}
+  .rank .t{font-size:clamp(15px,1.2cqw,18px)}
+  .hb .track{height:clamp(20px,1.8cqw,28px)}
+  .clockwrap svg{width:min(100%,420px)}
+  .stickers{display:grid;grid-template-columns:1fr 1fr;margin-top:0}
+  .months{margin-top:0}
+  .persona{display:grid;grid-template-columns:1fr 1fr;column-gap:5cqw;align-items:center;margin:0}
+  .persona .title{font-size:clamp(40px,5cqw,84px)}
+  .persona .notes{grid-column:2;grid-row:1 / span 3;margin-top:0}
+  .card{margin-top:0}
+  .tap .prev{flex:.3}
+}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important;animation-delay:0s!important;transition-delay:0s!important}}
 </style>
 </head>
@@ -311,7 +346,7 @@ const slides = [];
 const add = (opts, build) => slides.push({ dur: 7000, mood: 0, ...opts, build });
 
 add({ id: "cover", dur: 0, mood: 0 }, () => {
-  const cmd = `npx yearintokens --year ${S.year}`;
+  const cmd = `tokenwrapped --year ${S.year}`;
   const agents = S.sources.map((s) => s.label).join(", ");
   return [
     h("div", { class: "spacer" }),
@@ -335,7 +370,7 @@ add({ id: "total", mood: 1 }, () => [
   R("h", .1, "This year, you and your agents moved"),
   h("div", { class: "spacer" }),
   R("", .4, h("div", { class: "big", "data-count": S.totals.tokens,
-    style: { "font-size": `min(64px, calc((100cqw - 96px) / ${(fmt(S.totals.tokens).length * 0.6).toFixed(2)}))` } }, "0")),
+    style: { "--n": (fmt(S.totals.tokens).length * 0.6).toFixed(2), "font-size": `min(64px, calc((100cqw - 96px) / ${(fmt(S.totals.tokens).length * 0.6).toFixed(2)}))` } }, "0")),
   R("unit", .6, "tokens"),
   h("div", { class: "spacer" }),
   R("sub", 1.4, "Your agents wrote ", h("span", { class: "mark", style: d(2) }, `${fmt(S.totals.wordsWritten)} words`), ` back to you. That’s about ${S.totals.novels >= 1 ? S.totals.novels + " novels" : "a novella"}.`),
@@ -528,7 +563,7 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
     h("div", { class: "spacer" }),
     R("actions", 1, shareBtn, h("button", { class: "pill", onclick: (e) => { e.stopPropagation(); go(0); } }, "Replay")),
     R("url", 1.1, (URL_ || "tokenwrapped.com").replace(/^https?:\/\//, "")),
-    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → npx yearintokens")),
+    R("url", 1.2, h("a", { href: "https://tokenwrapped.com", target: "_top", style: { color: "var(--accent)", position: "relative", "z-index": 15 } }, "make yours → tokenwrapped.com")),
   ];
 });
 
@@ -536,6 +571,13 @@ add({ id: "summary", dur: 0, mood: 0 }, () => {
 const root = $("#slides"), barsEl = $("#bars");
 slides.forEach((s, i) => {
   s.el = h("section", { class: "slide " + s.id, "aria-label": s.id, "aria-hidden": "true" }, ...s.build());
+  const colA = h("div", { class: "colA" }), colB = h("div", { class: "colB" });
+  [...s.el.children].forEach((c, i) => {
+    if (c.classList.contains("stamp")) return;            // absolutely positioned; stays on the slide
+    c.style.order = i;                                    // keeps the phone order inside display:contents
+    (c.matches(".term,.cal,.daypage,.hbars,.rank,.clockwrap,.stickers,.months,.card,.unit") || c.querySelector(":scope > .big") ? colB : colA).append(c);
+  });
+  s.el.prepend(colA, colB);
   root.append(s.el);
   s.bar = h("i"); barsEl.append(h("div", { class: "bar" }, s.bar));
 });
@@ -737,7 +779,7 @@ const Mascot = (() => {
   const POSES = {
     cover:    { at: ".term", ax: 1, ay: 1, dx: -34, dy: -26, look: ".caret" },
     total:    { at: ".big", ax: 1, ay: 1, dx: -26, dy: 58, look: ".big" },
-    calendar: { at: ".legend", ax: 1, ay: .5, dx: -26, dy: -4, look: lastHot },
+    calendar: { at: ".legend", ax: 1, ay: .5, dx: -26, dy: -4, look: lastHot, desk: { at: ".cal", ax: 1, ay: 1, dx: -26, dy: 46 } },
     bigday:   { at: ".daypage", ax: 1, ay: 0, dx: -30, dy: -26, mood: "happy", party: ".daypage" },
     agents:   { at: ".hbars", ax: 1, ay: 1, dx: -28, dy: 48, look: ".fill" },
     models:   { at: ".rank", ax: 1, ay: 1, dx: -28, dy: 46, look: ".rank li .t" },
@@ -752,11 +794,12 @@ const Mascot = (() => {
   function setMood(m) { mood = m; el.dataset.mood = m; const [d, f] = MOUTH[m] || MOUTH.idle; mouth.setAttribute("d", d); mouth.setAttribute("fill", f); }
   function hop() { if (RM) return; hopG.classList.remove("go"); void hopG.getBoundingClientRect(); hopG.classList.add("go"); }
   function rel(node) { const a = node.getBoundingClientRect(), b = stage.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height, W: b.width, H: b.height }; }
+  const DESK = matchMedia("(min-width:900px) and (min-aspect-ratio:4/3)");
   function place() {
-    const sl = slides[cur].el, anchor = pose && sl.querySelector(pose.at);
+    const sl = slides[cur].el, pp = pose && (DESK.matches && pose.desk ? { ...pose, ...pose.desk } : pose), anchor = pp && sl.querySelector(pp.at);
     if (!anchor) { el.classList.add("away"); return; }
     const r = rel(anchor);
-    const x = Math.min(r.W - 30, Math.max(30, r.x + r.w * pose.ax + pose.dx)), y = Math.min(r.H - 34, Math.max(64, r.y + r.h * pose.ay + pose.dy));
+    const x = Math.min(r.W - 30, Math.max(30, r.x + r.w * pp.ax + pp.dx)), y = Math.min(r.H - 34, Math.max(64, r.y + r.h * pp.ay + pp.dy));
     el.style.left = (x / r.W * 100) + "%"; el.style.top = (y / r.H * 100) + "%";
     el.classList.remove("away");
   }

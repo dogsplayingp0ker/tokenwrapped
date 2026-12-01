@@ -11,6 +11,11 @@ routes = [
   { pattern = "www.tokenwrapped.com", custom_domain = true },
 ]
 
+# Static files: the CLI tarball (served at /cli) and the agent skill (/skill.md).
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
 [[kv_namespaces]]
 binding = "WRAPS"
 id = "28a081b93f704e51beeaa2e5d57951bd"

@@ -14,7 +14,7 @@ Run `node -v`. It needs **Node 22.13 or newer**. If it's older, tell the user an
 ## 2. Build it
 
 ```sh
-npx --yes https://tokenwrapped.com/cli/0.2.2 --yes
+npx --yes https://tokenwrapped.com/cli/0.2.3 --yes
 ```
 
 (Once it's on npm this is simply `npx yearintokens --yes`.)
@@ -39,7 +39,7 @@ If the user wants a share link, first ask them two things:
 Then run, from the same folder:
 
 ```sh
-npx --yes https://tokenwrapped.com/cli/0.2.2 publish --yes --name "Alex" --handle alex
+npx --yes https://tokenwrapped.com/cli/0.2.3 publish --yes --name "Alex" --handle alex
 ```
 
 - This uploads only the numbers and the short story text (no transcripts, no prompts) and prints their link, e.g. `tokenwrapped.com/alex-2026`.

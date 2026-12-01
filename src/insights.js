@@ -48,6 +48,7 @@ SCHEMA
   "biggestDay": "what they were doing on their biggest day, one sentence (<=120 chars)",
   "funFacts": [ "<=110 chars" ],                                                                    // exactly 3, playful, grounded in the stats/prompts
   "openingLine": "a one-line hook for the intro slide (<=70 chars)",
+  "totalHeadline": "a punchy headline shown above their total token count, specific to them and their scale; the number itself appears below it, so don't repeat it (<=60 chars, e.g. 'You didn’t just use AI this year. You fed it.')",
   "signoff": "a closing line for the final slide (<=90 chars)",
   "hideProjects": [ "exact names from STATS.projects that should not be public: hints at sensitive topics above, contains a person's or employer's/client's name, or is a meaningless branch/temp folder name" ]
 }

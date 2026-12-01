@@ -79,7 +79,9 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 .hand{font:400 12.5px/1.55 var(--mono);color:var(--muted)}
 .hand::before,.hl::before,.hnote::before{content:"// ";color:var(--accent)}
 .big{font:600 clamp(40px,13cqw,64px)/1 var(--mono);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.unit{font:500 14px/1 var(--mono);color:var(--muted);margin-top:10px}
+.unit{font:500 14px/1.4 var(--mono);color:var(--muted);margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.unit .unitword{font:600 clamp(16px,5cqw,22px)/1.2 var(--serif);color:var(--accent);letter-spacing:-.01em}
+.unit .fullnum{font-size:12px;color:var(--faint)}
 .spacer{flex:1}
 .mark{background:linear-gradient(transparent 60%,var(--hl) 60%) no-repeat 0 0/0% 100%;padding:0 2px;color:var(--ink)}
 .on .mark{animation:mark .9s var(--ease) forwards;animation-delay:var(--d,.6s)}
@@ -215,6 +217,8 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
 .slotc{display:inline-block;height:1em;overflow:hidden;vertical-align:top}
 .reel{display:flex;flex-direction:column;will-change:transform}
 .reel span{display:block;height:1em;line-height:1em}
+.big .sep{display:inline-block;margin:0 -.14em}
+.big .suffix{color:var(--accent);margin-left:.04em}
 
 /* mascot ("tok") */
 .tok{position:absolute;left:80%;top:24%;width:58px;height:64px;margin:-34px 0 0 -29px;z-index:12;cursor:pointer;overflow:visible;
@@ -267,8 +271,10 @@ body{background:var(--desk);color:var(--ink);font-family:var(--sans);-webkit-fon
   .term .bar3{padding:1cqw 1.2cqw}.term .bar3 i{width:.8cqw;height:.8cqw}
   .s-cover .startbtn{font-size:1.3cqw;padding:1.1cqw 1.6cqw;border-radius:.8cqw;margin-top:2cqw}
 
-  .big{font-size:calc(46cqw / var(--n,8))!important;white-space:nowrap}
-  .unit{font-size:1.6cqw;margin-top:1.2cqw}
+  .big{font-size:min(15cqw,calc(46cqw / var(--n,8)))!important;white-space:nowrap;letter-spacing:-.03em}
+  .unit{font-size:1.15cqw;margin-top:1.4cqw;gap:.5cqw}
+  .unit .unitword{font-size:2.4cqw}
+  .unit .fullnum{font-size:1.05cqw}
   .s-total .stamp{top:auto!important;bottom:12%;right:5.5cqw!important}
 
   .cal{grid-template-columns:repeat(4,1fr);gap:1.4cqw 1.8cqw;margin-top:0}
@@ -414,18 +420,36 @@ add({ id: "cover", dur: 0, mood: 0 }, () => {
   ];
 });
 
-add({ id: "total", mood: 1 }, () => [
-  R("kicker", 0, "Total tokens"),
-  R("h", .1, "This year, you and your agents moved"),
-  h("div", { class: "spacer" }),
-  R("", .4, h("div", { class: "big", "data-count": S.totals.tokens,
-    style: { "--n": (fmt(S.totals.tokens).length * 0.6).toFixed(2), "font-size": `min(64px, calc((100cqw - 96px) / ${(fmt(S.totals.tokens).length * 0.6).toFixed(2)}))` } }, "0")),
-  R("unit", .6, "tokens"),
-  h("div", { class: "spacer" }),
-  R("sub", 1.4, "Your agents wrote ", h("span", { class: "mark", style: d(2) }, `${fmt(S.totals.wordsWritten)} words`), ` back to you. That’s about ${S.totals.novels >= 1 ? S.totals.novels + " novels" : "a novella"}.`),
-  R("hand", 2.4, `${Math.round(S.totals.cacheRate * 100)}% came straight from cache`),
-  h("div", { class: "stamp", style: { right: "26px", top: "40%", "--d": "2.8s" } }, `${fmt(S.totals.prompts)} prompts`),
-]);
+// "21.3B" style: three significant digits + K/M/B/T
+const short = (n) => { const u = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]].find(([v]) => n >= v); if (!u) return String(Math.round(n));
+  const x = n / u[0]; return String(x >= 100 ? Math.round(x) : x.toFixed(1)).replace(/\.0$/, "") + u[1]; };
+const UNIT_WORD = { T: "trillion", B: "billion", M: "million", K: "thousand" };
+// one stable headline per person: their agent's line if it wrote one, else a line that fits their scale
+function totalHeadline(T) {
+  if (I.totalHeadline) return I.totalHeadline;
+  const tiers = T >= 1e10 ? ["You didn’t just use AI this year. You fed it.", "Somewhere, a GPU is still warm from your year.", "Your agents had a very, very busy year.", "This year you went full send."]
+    : T >= 1e9 ? ["Billions. With a B.", "You and your agents went big this year.", "That’s not a side project anymore.", "This year, you and your agents moved"]
+    : T >= 1e8 ? ["Nine digits of pure focus.", "You and your agents put in the work.", "Quietly, you got very good at this.", "This year, you and your agents moved"]
+    : ["Every great year starts somewhere.", "Small numbers, big ideas.", "You and your agents got started.", "This year, you and your agents moved"];
+  let hsh = S.year; for (const c of String(T)) hsh = (hsh * 31 + c.charCodeAt(0)) >>> 0;
+  return tiers[hsh % tiers.length];
+}
+
+add({ id: "total", mood: 1 }, () => {
+  const T = S.totals.tokens, sh = short(T), unit = UNIT_WORD[sh.slice(-1)];
+  return [
+    R("kicker", 0, "Total tokens"),
+    R("h", .1, totalHeadline(T)),
+    h("div", { class: "spacer" }),
+    R("", .4, h("div", { class: "big", "data-text": sh, "data-count": T,
+      style: { "--n": (sh.length * 0.62).toFixed(2), "font-size": `min(112px, calc((100cqw - 96px) / ${(sh.length * 0.62).toFixed(2)}))` } }, "0")),
+    R("unit", .6, h("b", { class: "unitword" }, unit ? `${sh.slice(0, -1)} ${unit} tokens` : "tokens"), h("span", { class: "fullnum" }, `${fmt(T)} exactly`)),
+    h("div", { class: "spacer" }),
+    R("sub", 1.4, "Your agents wrote ", h("span", { class: "mark", style: d(2) }, `${short(S.totals.wordsWritten)} words`), ` back to you. That’s about ${S.totals.novels >= 1 ? fmt(S.totals.novels) + " novels" : "a novella"}.`),
+    R("hand", 2.4, `${Math.round(S.totals.cacheRate * 100)}% came straight from cache`),
+    h("div", { class: "stamp", style: { right: "26px", top: "40%", "--d": "2.8s" } }, `${S.totals.prompts >= 1e6 ? short(S.totals.prompts) : fmt(S.totals.prompts)} prompts`),
+  ];
+});
 
 add({ id: "calendar", dur: 8500, mood: 1 }, () => {
   const vals = Object.values(S.daily); const max = Math.max(1, ...vals);
@@ -636,12 +660,12 @@ slides.forEach((s, i) => {
 /* ---------- player ---------- */
 let cur = -1, t0 = 0, elapsed = 0, paused = false, raf = 0, started = false;
 function countUp(el) {
-  const target = fmt(+el.dataset.count);
+  const target = el.dataset.text || fmt(+el.dataset.count);
   if (!el._built) {
     el.textContent = "";
     for (const ch of target) {
       if (/\d/.test(ch)) el.append(h("span", { class: "slotc" }, h("span", { class: "reel" }, ..."012345678901234567890123456789".split("").map((n) => h("span", {}, n)))));
-      else el.append(h("span", {}, ch));
+      else el.append(h("span", { class: ch === "." || ch === "," ? "sep" : "suffix" }, ch));
     }
     el.setAttribute("aria-label", target); el._built = true;
   }

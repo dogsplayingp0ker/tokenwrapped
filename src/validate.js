@@ -17,6 +17,7 @@ export function sanitizeInsights(raw) {
     biggestDay: str(j.biggestDay, 120),
     funFacts: arr(j.funFacts, 3).map((f) => str(f, 110)).filter(Boolean),
     openingLine: str(j.openingLine, 70),
+    totalHeadline: str(j.totalHeadline, 60),
     signoff: str(j.signoff, 90),
   };
 }

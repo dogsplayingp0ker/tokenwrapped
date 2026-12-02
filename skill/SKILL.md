@@ -1,6 +1,6 @@
 ---
 name: tokenwrapped
-description: Make the user's tokenwrapped, a Spotify-Wrapped-style year in review of their AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, Antigravity), built from transcripts already on their machine, and optionally publish a share link on tokenwrapped.com. Use when the user says "make my tokenwrapped", "my AI wrapped", "my year in tokens", "how many tokens did I use this year", or shares tokenwrapped.com.
+description: Make the user's tokenwrapped, a Spotify-Wrapped-style year in review of their AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, Copilot CLI, OpenCode, Cline and 25+ more), built from transcripts already on their machine, and optionally publish a share link on tokenwrapped.com. Use when the user says "make my tokenwrapped", "my AI wrapped", "my year in tokens", "how many tokens did I use this year", or shares tokenwrapped.com.
 ---
 
 # tokenwrapped
@@ -19,7 +19,7 @@ npx --yes https://tokenwrapped.com/cli/0.2.5 --yes
 
 (Once it's on npm this is simply `npx yearintokens --yes`.)
 
-- It reads `~/.claude`, `~/.codex`, Cursor's local database and `~/.gemini` on this machine only. Nothing is uploaded at this step.
+- It reads local session logs from Claude Code, Codex, Cursor, Gemini CLI and 30+ other agents (`~/.claude`, `~/.codex`, `~/.gemini`, editor databases and so on) on this machine only. Nothing is uploaded at this step.
 - `--yes` lets the CLI hand a small, scrubbed sample of session openers to the user's local agent CLI (Claude Code, then Codex, then Gemini) to write the story. Add `--no-agent` for numbers only.
 - Useful flags: `--year 2025`, `--name "Alex"`, `--accent green|blue|purple|orange|pink|mono`, `--hide-projects`.
 - Output: `./tokenwrapped-<year>/wrapped.html` and `wrapped.json`.

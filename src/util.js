@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 
@@ -27,6 +28,22 @@ export async function* lines(file) {
 
 export function tryJSON(s) {
   try { return JSON.parse(s); } catch { return null; }
+}
+
+/** Open a read-only snapshot of a SQLite DB (copied with its -wal/-shm, so a running app is never touched)
+ *  and pass it to fn. Returns fn's result, or null when node:sqlite is unavailable or the DB can't be read. */
+export async function withSqlite(file, fn) {
+  let DatabaseSync;
+  try { ({ DatabaseSync } = await import("node:sqlite")); } catch { return null; }
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tokenwrapped-db-"));
+  let db;
+  try {
+    const copy = path.join(tmp, "s.db");
+    fs.copyFileSync(file, copy);
+    for (const e of ["-wal", "-shm"]) if (exists(file + e)) fs.copyFileSync(file + e, copy + e);
+    db = new DatabaseSync(copy, { readOnly: true });
+    return await fn(db);
+  } catch { return null; } finally { db?.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 /** Local-time YYYY-MM-DD. */
@@ -64,6 +81,11 @@ export function providerOf(model) {
   if (/llama/.test(model)) return "Meta";
   if (/mistral|codestral|devstral/.test(model)) return "Mistral";
   if (/composer|cursor/.test(model)) return "Cursor";
+  if (/muse/.test(model)) return "Meta";
+  if (/glm|zai/.test(model)) return "Z.ai";
+  if (/kimi|moonshot/.test(model)) return "Moonshot";
+  if (/minimax/.test(model)) return "MiniMax";
+  if (/mimo/.test(model)) return "Xiaomi";
   return "Other";
 }
 

@@ -4,12 +4,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { createInterface } from "node:readline/promises";
 import { Aggregator } from "../src/stats.js";
-import * as claude from "../src/collectors/claude.js";
-import * as codex from "../src/collectors/codex.js";
-import * as cursor from "../src/collectors/cursor.js";
-import * as gemini from "../src/collectors/gemini.js";
-import * as omp from "../src/collectors/omp.js";
-import * as opencode from "../src/collectors/opencode.js";
+import { COLLECTORS, claude } from "../src/collectors/index.js";
 import { pickAgent, buildPrompt, generateInsights, applyHidden } from "../src/insights.js";
 import { render } from "../src/render.js";
 import { demoPayload } from "../src/demo.js";
@@ -109,18 +104,20 @@ async function build() {
 
   const agg = new Aggregator(year);
   let claudeFound = false;
-  for (const col of [claude, codex, cursor, gemini, omp, omp.pi, opencode]) {
+  const missing = [];
+  for (const col of COLLECTORS) {
     const t = Date.now();
-    process.stdout.write(`  ${dim("reading")} ${col.label.padEnd(22)}`);
     try {
       const r = await col.collect(agg);
       const extra = r.backfilledDays || r.backfilledPrompts ? ` · +${r.backfilledPrompts} prompts, +${r.backfilledDays} days from history` : "";
-      console.log(r.files || extra ? `${green("✓")} ${dim(`${r.files} file${r.files === 1 ? "" : "s"}${extra} · ${((Date.now() - t) / 1000).toFixed(1)}s`)}` : dim(r.note || "not found"));
-      if (col === claude) claudeFound = r.files > 0;
+      if (col.collect === claude.collect) claudeFound = r.files > 0;
+      if (!r.files && !extra) { missing.push(col.label); continue; }
+      console.log(`  ${dim("reading")} ${col.label.padEnd(22)}${green("✓")} ${dim(`${r.files} file${r.files === 1 ? "" : "s"}${extra} · ${((Date.now() - t) / 1000).toFixed(1)}s`)}${r.note ? dim(` · ${r.note}`) : ""}`);
     } catch (e) {
-      console.log(red("✗ ") + dim(e.message));
+      console.log(`  ${dim("reading")} ${col.label.padEnd(22)}${red("✗ ")}${dim(e.message)}`);
     }
   }
+  if (missing.length) console.log(dim(`  not on this computer: ${missing.join(", ")}`));
 
   const stats = agg.finish({ name: opt.name });
   if (!stats.totals.tokens && !stats.totals.sessions) {
@@ -134,10 +131,11 @@ async function build() {
 `);
   // the receipt: which dates each source actually covered, and how it was counted
   console.log(dim(`  data used (${stats.method.year}, days in ${stats.method.timezone}):`));
+  const labelWidth = Math.max(12, ...stats.coverage.sources.map((c) => c.label.length));
   for (const c of stats.coverage.sources) {
     const range = c.from ? `${c.from} → ${c.to}` : `no ${year} activity`;
-    console.log(`    ${c.label.padEnd(12)} ${range.padEnd(26)} ${c.yearTokens ? compact(c.yearTokens).padStart(6) + " tokens" : ""}${c.activityFrom ? dim(`  (prompts back to ${c.activityFrom})`) : ""}${c.activityTo ? dim(`  (prompts through ${c.activityTo})`) : ""}`);
-    console.log(dim(`    ${"".padEnd(12)} ${c.note}`));
+    console.log(`    ${c.label.padEnd(labelWidth)} ${range.padEnd(26)} ${c.yearTokens ? compact(c.yearTokens).padStart(6) + " tokens" : ""}${c.activityFrom ? dim(`  (prompts back to ${c.activityFrom})`) : ""}${c.activityTo ? dim(`  (prompts through ${c.activityTo})`) : ""}`);
+    console.log(dim(`    ${"".padEnd(labelWidth)} ${c.note}`));
   }
   if (stats.coverage.allTimeTokens > stats.totals.tokens * 1.01) console.log(dim(`  all time on this computer: ${compact(stats.coverage.allTimeTokens)} tokens`));
   console.log("");

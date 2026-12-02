@@ -27,12 +27,15 @@ function ompRoots() {
 }
 
 /** "anthropic/claude-opus-5-5" or "~typesafe/jev-latest" -> bare model id. */
-const bareModel = (m) => (typeof m === "string" ? m.replace(/^~/, "").split("/").pop() : m);
-const uuidOf = (name) => name.slice(name.indexOf("_") + 1).replace(/\.jsonl$/, "");
+export const bareModel = (m) => (typeof m === "string" ? m.replace(/^~/, "").split("/").pop() : m);
+export const uuidOf = (name) => name.slice(name.indexOf("_") + 1).replace(/\.jsonl$/, "");
+
+/** Text blocks of a message's content (a string or a block array), joined with `sep`. */
+export const contentText = (content, sep = " ") => (typeof content === "string" ? content
+  : Array.isArray(content) ? content.filter((b) => b?.type === "text").map((b) => b.text).join(sep) : "");
 
 function promptText(content) {
-  const text = typeof content === "string" ? content
-    : Array.isArray(content) ? content.filter((b) => b?.type === "text").map((b) => b.text).join(" ") : "";
+  const text = contentText(content);
   // attached files arrive as leading <file name="…"></file> tags before the typed text
   return text.replace(/^(\s*<file\b[^>]*>[\s\S]*?<\/file>)+/, "").trim();
 }

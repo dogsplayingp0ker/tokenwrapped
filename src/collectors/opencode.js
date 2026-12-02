@@ -8,6 +8,9 @@
 // messages under new ids with the same timestamps and tokens, so usage, prompts and tool calls are also deduped by content.
 // tokens.input excludes cache; reasoning is folded into output. Child (subagent) sessions count toward their root session
 // and never yield prompts (their first user message is the parent agent's task brief).
+// Forks of OpenCode reuse the reader through opencodeCollector(source, locate) (Kilo Code: see cline.js).
+// Kilo imports its legacy extension's and Roo Code's task folders as msg_migrated_* messages with zero tokens; those copies
+// are skipped, since the task folders themselves are read by cline.js.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,22 +19,33 @@ import { HOME, walk, tryJSON, num } from "../util.js";
 export const id = "opencode";
 export const label = "OpenCode";
 
-export async function collect(sink) {
-  const base = path.join(process.env.XDG_DATA_HOME || path.join(HOME, ".local", "share"), "opencode");
-  const emit = emitter(sink);
-  let dbs = [];
-  try { dbs = fs.readdirSync(base).filter((n) => /^opencode.*\.db$/.test(n)).sort(); } catch {}
-  for (const name of dbs) await readDb(path.join(base, name), emit);
-  readStorage(path.join(base, "storage"), emit);
-  return { files: emit.rows, sessions: emit.sessions.size };
+/** `locate()` -> { dbs: SQLite paths, storage: storage/ dir or null }. */
+export function opencodeCollector(source, locate) {
+  return async function collect(sink) {
+    const { dbs, storage } = locate();
+    const emit = emitter(sink, source);
+    for (const db of dbs) await readDb(db, emit);
+    if (storage) readStorage(storage, emit);
+    return { files: emit.rows, sessions: emit.sessions.size };
+  };
 }
 
+/** <dataHome>/<app>, its SQLite files whose names match `dbName`, and its storage/ dir. */
+export function xdgLayout(app, dbName) {
+  const base = path.join(process.env.XDG_DATA_HOME || path.join(HOME, ".local", "share"), app);
+  let names = [];
+  try { names = fs.readdirSync(base).filter((n) => dbName.test(n)).sort(); } catch {}
+  return { base, dbs: names.map((n) => path.join(base, n)), storage: path.join(base, "storage") };
+}
+
+export const collect = opencodeCollector(id, () => xdgLayout("opencode", /^opencode.*\.db$/));
+
 /** Normalized message -> sink calls, with id and content dedupe. */
-function emitter(sink) {
+function emitter(sink, source) {
   const seenMsg = new Set(), seenUsage = new Set(), seenPrompt = new Set(), seenTool = new Set();
   const emit = (m) => {
     emit.rows++;
-    if (seenMsg.has(m.id)) return;
+    if (seenMsg.has(m.id) || m.id?.startsWith("msg_migrated_")) return;
     seenMsg.add(m.id);
     const ts = num(m.ts);
     if (!ts) return;
@@ -42,20 +56,20 @@ function emitter(sink) {
       const key = `${ts}|${m.model}|${input}|${cacheRead}|${cacheWrite}|${output}`;
       if (input + cacheRead + cacheWrite + output > 0 && !seenUsage.has(key)) {
         seenUsage.add(key);
-        sink.usage({ source: id, ts, model: m.model, session: m.session, cwd: m.cwd, input, cacheRead, cacheWrite, output });
+        sink.usage({ source, ts, model: m.model, session: m.session, cwd: m.cwd, input, cacheRead, cacheWrite, output });
       }
     }
     if (m.text && !m.child) {
       const text = m.text.trim(), key = `${ts}|${text}`;
       if (text && !text.startsWith("<") && !seenPrompt.has(key)) {
         seenPrompt.add(key);
-        sink.prompt({ source: id, ts, session: m.session, cwd: m.cwd, text });
+        sink.prompt({ source, ts, session: m.session, cwd: m.cwd, text });
       }
     }
     for (const t of m.tools || []) {
       if (!t.name) continue;
       if (t.call) { if (seenTool.has(t.call)) continue; seenTool.add(t.call); }
-      sink.tool({ source: id, ts: num(t.ts) || ts, name: t.name });
+      sink.tool({ source, ts: num(t.ts) || ts, name: t.name });
     }
   };
   emit.rows = 0;
@@ -110,13 +124,20 @@ async function readDb(src, emit) {
           sessions.set(r.id, { parent: r.parent, directory: r.directory });
       }
       const resolve = resolver(sessions);
-      if (tables.has("message") && tables.has("part")) readV1(db, resolve, emit);
+      // MiMo Code copies Claude Code / Codex / OpenCode sessions into its DB and records the copied message ids in
+      // these tables; their own collectors count them.
+      const imported = new Set();
+      for (const t of ["claude_import", "external_import"]) {
+        if (!tables.has(t) || !cols(t).has("message_ids")) continue;
+        for (const r of db.prepare(`select message_ids ids from ${t}`).iterate()) for (const i of tryJSON(r.ids) || []) imported.add(i);
+      }
+      if (tables.has("message") && tables.has("part")) readV1(db, resolve, emit, imported);
       if (tables.has("session_message")) readV2(db, tables.has("session_part"), resolve, emit);
     } finally { db.close(); }
   } catch {} finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
-function readV1(db, resolve, emit) {
+function readV1(db, resolve, emit, imported) {
   const parts = new Map(); // message id -> {steps, tools, texts}
   const get = (mid) => { let p = parts.get(mid); if (!p) parts.set(mid, (p = { steps: [], tools: [], texts: [] })); return p; };
   const q = db.prepare(`select p.message_id mid, p.time_created created, json_extract(p.data, '$.type') type,
@@ -136,10 +157,11 @@ function readV1(db, resolve, emit) {
   }
   for (const r of db.prepare("select id, session_id, time_created, data from message").iterate()) {
     const d = tryJSON(r.data);
-    if (!d) { emit.rows++; continue; }
+    if (!d || imported.has(r.id)) { emit.rows++; continue; }
     const p = parts.get(r.id), s = resolve(r.session_id);
+    // MiMo Code runs task-tool subagents inside the parent session; their user messages (the brief) carry task_id.
     emit({
-      id: r.id, ts: d.time?.created || r.time_created, session: s.session, child: s.child, cwd: d.path?.cwd || s.cwd,
+      id: r.id, ts: d.time?.created || r.time_created, session: s.session, child: s.child || !!d.task_id, cwd: d.path?.cwd || s.cwd,
       model: d.modelID, tokens: d.role === "assistant" ? tokensOf(d.tokens, p?.steps) : null,
       text: d.role === "user" && p ? humanText(p.texts) : null, tools: p?.tools,
     });

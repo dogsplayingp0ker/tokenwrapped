@@ -1,11 +1,7 @@
 // Turns raw events from the collectors into the numbers on the slides.
 // Everything here is deterministic: the agent writes the words, never the numbers.
 import { dayKey, normModel, prettyModel, providerOf, projectName, scrub } from "./util.js";
-
-const SOURCE_LABEL = {
-  "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", "gemini-cli": "Gemini CLI", antigravity: "Antigravity",
-  omp: "omp", pi: "pi", opencode: "OpenCode",
-};
+import { SOURCE_LABEL } from "./collectors/index.js";
 
 export class Aggregator {
   constructor(year) {
@@ -207,6 +203,15 @@ export class Aggregator {
         : "per message"),
       "gemini-cli": () => "per message",
       antigravity: (c) => (c.exact ? "per reply, from Antigravity's local database" : "conversations only; no token counts found"),
+      amp: () => "only threads older Amp builds saved locally; newer threads live on ampcode.com",
+      crush: () => "Crush saves only each chat's last-turn token count, so this is a lower bound",
+      factory: () => "one total per session from Droid's saved counters, dated at its first reply",
+      vibe: () => "one total per session, dated at its start",
+      hermes: () => "per-session totals per model, dated at first use",
+      zed: () => "one total per thread, dated at its creation",
+      warp: () => "per-conversation totals, no input/output split",
+      junie: () => "every model call incl. Junie's side calls, dated at the prompt",
+      forge: () => "per response, dated by day; cache writes counted as input",
     };
     const out = [];
     for (const [src, c] of this.cov) {

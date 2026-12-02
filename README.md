@@ -15,14 +15,14 @@ As a Claude Code skill: `curl -fsSL https://tokenwrapped.com/skill.md --create-d
 
 Options: `--year 2025`, `--name "Alex"`, `--accent green|blue|purple|orange|pink|mono`, `--agent claude|codex|gemini`, `--no-agent`, `--hide-projects`, `--demo`.
 
-Needs Node 22.13 or newer. No dependencies. Works on phones and desktop: the story switches to a 16:9 two-column layout on wide screens.
+Needs Node 22.13 or newer. No dependencies. Compressed logs (DeepSeek Harness, OpenClaw, Zed) need Node 22.15+ for zstd; older Node skips them. Works on phones and desktop: the story switches to a 16:9 two-column layout on wide screens.
 
 ## How it works
 
 ```
  your machine                                                        tokenwrapped.com
 ┌──────────────────────────────────────────────────────────────┐    ┌───────────────────────┐
-│ 1. collect   ~/.claude  ~/.codex  Cursor  ~/.gemini           │    │ Cloudflare Worker + KV │
+│ 1. collect   ~/.claude ~/.codex Cursor ~/.gemini + 30 more    │    │ Cloudflare Worker + KV │
 │              ↓ (exact counts, computed in code)               │    │                       │
 │ 2. stats     tokens · models · days · hours · tools · projects │    │ validate (allow-list)  │
 │              ↓                                                │    │ store JSON             │
@@ -47,6 +47,43 @@ Needs Node 22.13 or newer. No dependencies. Works on phones and desktop: the sto
 | Cursor | `globalStorage/state.vscdb` (SQLite) | per-bubble `tokenCount`, composer model, prompts |
 | Gemini CLI | `~/.gemini/tmp/*/chats/session-*.json` | per-message tokens, model, tools |
 | Antigravity | `~/.gemini/antigravity-cli/conversations/*.db` | sessions + steps (token protobuf not decoded yet) |
+| Copilot CLI | `~/.copilot/session-state/*/events.jsonl` (`COPILOT_HOME`) | per API call (0.0.422+); earlier sessions prompts and tools only |
+| Amp | `~/.local/share/amp/threads/*.json` (`XDG_DATA_HOME`) | per message, only from builds up to ~April 2026; no live run |
+| Factory Droid | `~/.factory/sessions/**/*.settings.json` + `.jsonl` (`FACTORY_HOME_OVERRIDE`) | per session total |
+| Grok Build | `~/.grok/sessions/**/usage.json` (`GROK_HOME`) | per turn |
+| DeepSeek Harness | `~/.dsh/sessions/**/session*.jsonl[.zstd]` (`DSH_HOME`) | per message |
+| Muse Code | `~/.local/share/muse/sessions/**/session.jsonl` (`XDG_DATA_HOME`) | per model call; no live run |
+| Devin CLI | `~/.local/share/devin/cli/sessions.db` (`DEVIN_SESSIONS_DIR`) | per request; no live run |
+| Junie | `~/.junie/sessions/*/events.jsonl` (`JUNIE_HOME`) | per model call, dated by nearest prompt |
+| Warp | `warp.sqlite` in Warp's app data | per conversation total, no input/output split; no live run |
+| Cline | `globalStorage/saoudrizwan.claude-dev/tasks` in VS Code-family editors, `~/.cline/data/tasks` (`CLINE_DATA_DIR`) | per request |
+| Roo Code | `globalStorage/<roo ext>/tasks` in VS Code-family editors | per request |
+| Kilo Code | `globalStorage/<kilo ext>/tasks`, `~/.kilocode/…/tasks`, plus Kilo's OpenCode-style DB | per request / per message |
+| OpenCode | `~/.local/share/opencode/opencode*.db` + `storage/` (`XDG_DATA_HOME`) | per message |
+| MiMo Code | `~/.local/share/mimocode/mimocode*.db` (`MIMOCODE_DB`) | per message |
+| Qwen Code | `~/.qwen/usage/token-usage-*.jsonl` + `projects/*/chats` (`QWEN_HOME`) | per API call |
+| Kimi Code | `~/.kimi-code/sessions/**/wire.jsonl`, `~/.kimi/sessions` (`KIMI_CODE_HOME`, `KIMI_SHARE_DIR`) | per LLM call |
+| Mistral Vibe | `~/.vibe/logs/session` (`VIBE_HOME`) | per session total |
+| Zed | `~/Library/Application Support/Zed/threads/threads.db` | per thread total; no live run |
+| ZCode | `~/.zcode/cli/db/db.sqlite` (`ZCODE_SESSION_DB_PATH`) | per model request |
+| Crush | `<project>/.crush/crush.db`, found via `~/.local/share/crush/projects.json` (`CRUSH_GLOBAL_DATA`) | per chat, lower bound |
+| Goose | `~/.local/share/goose/sessions/sessions.db` (`GOOSE_PATH_ROOT`) | per provider call; older sessions per session total |
+| OpenHands | `~/.openhands/conversations`, legacy `sessions` (`OPENHANDS_PERSISTENCE_DIR`) | per LLM response |
+| Hermes Agent | `~/.hermes/state.db` + `profiles/*/state.db` (`HERMES_HOME`) | per session and model total |
+| OpenClaw | `~/.openclaw/agents/*` SQLite + `sessions/*.jsonl` (`OPENCLAW_STATE_DIR`) | per message |
+| omp | `~/.omp/agent/sessions/**/*.jsonl` (`PI_CODING_AGENT_DIR`) | per message |
+| pi | `~/.pi/agent/sessions/**/*.jsonl` | per message |
+| Prime Agent | `~/.prime/agent/sessions/*.jsonl` (`PRIME_AGENT_SESSION_DIR`) | per message |
+| Senpi | `~/.senpi/agent/sessions/**/*.jsonl` (`SENPI_CODING_AGENT_DIR`) | per message |
+| OmO | `~/.omo/agent/sessions/**/*.jsonl` | per message |
+| Kimchi | `~/.config/kimchi/harness/sessions/**/*.jsonl` (`KIMCHI_CODING_AGENT_DIR`) | per message; no live run |
+| Gajae-Code | `~/.gjc/agent/sessions/**/*.jsonl` (`GJC_CODING_AGENT_DIR`) | per message |
+| Mux | `~/.xum/sessions/*/chat*.jsonl`, legacy `~/.mux` (`XUM_ROOT`, `MUX_ROOT`) | per turn |
+| OpenClaude | `~/.openclaude/projects/**/*.jsonl` (`OPENCLAUDE_CONFIG_DIR`) | per message |
+| CodeBuddy Code | `~/.codebuddy/projects/**/*.jsonl` (`CODEBUDDY_CONFIG_DIR`) | per model response |
+| Command Code | `~/.commandcode/projects/**/*.jsonl` | per model call; subagents as unsplit totals |
+| Forge | `~/.forge/.forge.db` (`FORGE_CONFIG`) | per message, dated by day |
+| Jcode | `~/.jcode/sessions/*.json` + `.journal.jsonl` (`JCODE_HOME`) | per request |
 
 > Claude Code deletes transcripts after 30 days by default. Set `"cleanupPeriodDays": 400` in `~/.claude/settings.json` to keep a full year.
 

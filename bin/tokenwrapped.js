@@ -8,6 +8,8 @@ import * as claude from "../src/collectors/claude.js";
 import * as codex from "../src/collectors/codex.js";
 import * as cursor from "../src/collectors/cursor.js";
 import * as gemini from "../src/collectors/gemini.js";
+import * as omp from "../src/collectors/omp.js";
+import * as opencode from "../src/collectors/opencode.js";
 import { pickAgent, buildPrompt, generateInsights, applyHidden } from "../src/insights.js";
 import { render } from "../src/render.js";
 import { demoPayload } from "../src/demo.js";
@@ -107,7 +109,7 @@ async function build() {
 
   const agg = new Aggregator(year);
   let claudeFound = false;
-  for (const col of [claude, codex, cursor, gemini]) {
+  for (const col of [claude, codex, cursor, gemini, omp, omp.pi, opencode]) {
     const t = Date.now();
     process.stdout.write(`  ${dim("reading")} ${col.label.padEnd(22)}`);
     try {
@@ -228,20 +230,6 @@ async function doUnpublish() {
   fs.rmSync(files.receipt);
   console.log(`  ${green("✓")} deleted`);
 }
-
-// Self-update: npx caches URL installs forever, so hop to the newest release when there is one.
-async function maybeUpdate() {
-  if (process.env.TOKENWRAPPED_NO_UPDATE || opt.help) return;
-  const me = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
-  let latest;
-  try { latest = await (await fetch(`${API.replace(/\/api$/, "")}/cli/latest.json`, { signal: AbortSignal.timeout(2000) })).json(); } catch { return; }
-  const newer = (a, b) => { const [x, y] = [a, b].map((v) => v.split(".").map(Number)); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
-  if (!latest?.version || !newer(latest.version, me)) return;
-  console.log(dim(`  updating tokenwrapped ${me} → ${latest.version}…`));
-  const r = spawnSync("npx", ["--yes", latest.url, ...process.argv.slice(2)], { stdio: "inherit", env: { ...process.env, TOKENWRAPPED_NO_UPDATE: "1", TOKENWRAPPED_CMD: CMD } });
-  process.exit(r.status ?? 1);
-}
-await maybeUpdate();
 
 const cmd = positionals[0] || "build";
 if (opt.help) console.log(HELP);

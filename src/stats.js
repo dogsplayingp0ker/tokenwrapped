@@ -4,6 +4,7 @@ import { dayKey, normModel, prettyModel, providerOf, projectName, scrub } from "
 
 const SOURCE_LABEL = {
   "claude-code": "Claude Code", codex: "Codex", cursor: "Cursor", "gemini-cli": "Gemini CLI", antigravity: "Antigravity",
+  omp: "omp", pi: "pi", opencode: "OpenCode",
 };
 
 export class Aggregator {
@@ -50,11 +51,8 @@ export class Aggregator {
     if (!session) return;
     const key = `${source}:${session}`;
     let s = this.sessions.get(key);
-    if (!s) this.sessions.set(key, (s = { source, first: ts, last: ts, tokens: 0, project, prompts: 0, active: 0, seen: ts }));
-    // active time: sum of gaps under 30 min, so resuming a session days later doesn't count the gap
-    const gap = ts - s.seen;
-    if (gap > 0 && gap < 30 * 60e3) s.active += gap;
-    s.seen = ts;
+    if (!s) this.sessions.set(key, (s = { source, first: ts, last: ts, tokens: 0, project, prompts: 0, times: [] }));
+    s.times.push(ts); // events arrive per file, not in time order (subagent files replay the parent's span)
     s.first = Math.min(s.first, ts); s.last = Math.max(s.last, ts); s.tokens += tokens;
     if (project && !s.project) s.project = project;
     this.src(source).sessions.add(key);
@@ -136,6 +134,13 @@ export class Aggregator {
 
     const biggest = active.reduce((best, cur) => (cur[1].tokens > (best?.[1].tokens ?? -1) ? cur : best), null);
     const sessions = [...this.sessions.values()];
+    // active time: sum of gaps under 30 min, so resuming a session days later doesn't count the gap
+    for (const s of sessions) {
+      const t = Float64Array.from(s.times).sort();
+      s.active = 0;
+      for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] < 30 * 60e3) s.active += t[i] - t[i - 1];
+      s.times = null;
+    }
     const longestSession = sessions.reduce((a, s) => (s.active > (a ? a.active : -1) ? s : a), null);
 
     const peakHour = this.hours.indexOf(Math.max(...this.hours));

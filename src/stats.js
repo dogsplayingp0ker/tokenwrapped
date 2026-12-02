@@ -197,14 +197,18 @@ export class Aggregator {
     const NOTE = {
       "claude-code": (c) => (c.tokFirst && c.tokFirst > this.start + 31 * 864e5 ? "Claude Code auto-deletes logs after 30 days, so earlier days are missing" : "per message"),
       codex: (c) => (c.unsplit ? `exact for recent chats; ${c.unsplitSessions.size} older chats from Codex's saved totals` : "per message"),
-      cursor: () => "per message", "gemini-cli": () => "per message",
+      cursor: (c) => (c.tokLast && c.yearLast - c.tokLast > 14 * 864e5
+        ? `Cursor stopped saving token counts locally after ${dayKey(c.tokLast)}; later chats count as prompts, not tokens`
+        : "per message"),
+      "gemini-cli": () => "per message",
       antigravity: (c) => (c.exact ? "per reply, from Antigravity's local database" : "conversations only; no token counts found"),
     };
     const out = [];
     for (const [src, c] of this.cov) {
       out.push({ id: src, label: SOURCE_LABEL[src] || src,
         from: c.tokFirst ? dayKey(c.tokFirst) : null, to: c.tokLast ? dayKey(c.tokLast) : null,
-        activityFrom: c.yearFirst && (!c.tokFirst || c.yearFirst < c.tokFirst) ? dayKey(c.yearFirst) : null,
+        activityFrom: c.yearFirst && (!c.tokFirst || dayKey(c.yearFirst) < dayKey(c.tokFirst)) ? dayKey(c.yearFirst) : null,
+        activityTo: c.yearLast && c.tokLast && dayKey(c.yearLast) > dayKey(c.tokLast) ? dayKey(c.yearLast) : null,
         yearTokens: Math.round(c.exact + c.unsplit),
         allTimeTokens: Math.round(c.allTokens), allTimeFrom: dayKey(c.allFirst),
         note: c.yearFirst ? (NOTE[src] || (() => "per message"))(c) : `nothing from ${this.year} on this computer (data since ${dayKey(c.allFirst).slice(0, 7)})` });

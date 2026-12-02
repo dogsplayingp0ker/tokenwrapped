@@ -73,7 +73,10 @@ function extractJSON(text) {
 export async function generateInsights(agent, prompt, { onTick } = {}) {
   const outFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "tokenwrapped-")), "last.txt");
   const text = await new Promise((resolve, reject) => {
-    const child = spawn(agent.bin, agent.args(outFile), { stdio: ["pipe", "pipe", "pipe"], cwd: os.tmpdir() });
+    // Run the agent as a fresh top-level process: if tokenwrapped is started from a terminal inside Claude Code,
+    // the inherited CLAUDECODE marker would make `claude -p` act as a nested session.
+    const env = { ...process.env }; delete env.CLAUDECODE; delete env.CLAUDE_CODE_ENTRYPOINT;
+    const child = spawn(agent.bin, agent.args(outFile), { stdio: ["pipe", "pipe", "pipe"], cwd: os.tmpdir(), env });
     let out = "", err = "";
     const tick = onTick && setInterval(onTick, 1000);
     child.stdout.on("data", (d) => (out += d));
@@ -81,7 +84,12 @@ export async function generateInsights(agent, prompt, { onTick } = {}) {
     child.on("error", reject);
     child.on("close", (code) => {
       if (tick) clearInterval(tick);
-      if (code !== 0) return reject(new Error(`${agent.label} exited with ${code}: ${err.slice(-400)}`));
+      if (code !== 0) {
+        // some CLIs print their error to stdout (claude -p: "Not logged in · Please run /login"), so show both
+        const why = [err.trim(), out.trim()].filter(Boolean).join("\n").slice(-400) || "no output";
+        const hint = /log ?in|auth|api key|credential/i.test(why) ? `\n  → sign in to ${agent.label} first (run \`${agent.bin}\` and log in), or skip the story step with --no-agent` : "";
+        return reject(new Error(`${agent.label} exited with ${code}: ${why}${hint}`));
+      }
       resolve(agent.id === "codex" && fs.existsSync(outFile) ? fs.readFileSync(outFile, "utf8") : out);
     });
     child.stdin.end(prompt);

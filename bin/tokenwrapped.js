@@ -134,7 +134,7 @@ async function build() {
   console.log(dim(`  data used (${stats.method.year}, days in ${stats.method.timezone}):`));
   for (const c of stats.coverage.sources) {
     const range = c.from ? `${c.from} → ${c.to}` : `no ${year} activity`;
-    console.log(`    ${c.label.padEnd(12)} ${range.padEnd(26)} ${c.yearTokens ? compact(c.yearTokens).padStart(6) + " tokens" : ""}${c.activityFrom ? dim(`  (prompts back to ${c.activityFrom})`) : ""}`);
+    console.log(`    ${c.label.padEnd(12)} ${range.padEnd(26)} ${c.yearTokens ? compact(c.yearTokens).padStart(6) + " tokens" : ""}${c.activityFrom ? dim(`  (prompts back to ${c.activityFrom})`) : ""}${c.activityTo ? dim(`  (prompts through ${c.activityTo})`) : ""}`);
     console.log(dim(`    ${"".padEnd(12)} ${c.note}`));
   }
   if (stats.coverage.allTimeTokens > stats.totals.tokens * 1.01) console.log(dim(`  all time on this computer: ${compact(stats.coverage.allTimeTokens)} tokens`));

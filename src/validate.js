@@ -50,7 +50,7 @@ export function sanitizeStats(s) {
     firstPrompt: s.firstPrompt && day(s.firstPrompt.date) ? { date: day(s.firstPrompt.date) } : null,
     coverage: s.coverage ? {
       allTimeTokens: int(s.coverage.allTimeTokens),
-      sources: arr(s.coverage.sources, 8).map((c) => ({ id: str(c?.id, 24), label: str(c?.label, 24), from: day(c?.from), to: day(c?.to), activityFrom: day(c?.activityFrom),
+      sources: arr(s.coverage.sources, 8).map((c) => ({ id: str(c?.id, 24), label: str(c?.label, 24), from: day(c?.from), to: day(c?.to), activityFrom: day(c?.activityFrom), activityTo: day(c?.activityTo),
         yearTokens: int(c?.yearTokens), allTimeTokens: int(c?.allTimeTokens), allTimeFrom: day(c?.allTimeFrom), note: str(c?.note, 160) })).filter((c) => c.label),
     } : null,
     method: s.method ? { year: str(s.method.year, 40), timezone: str(s.method.timezone, 48), tokens: str(s.method.tokens, 120) } : null,

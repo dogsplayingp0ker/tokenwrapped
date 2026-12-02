@@ -636,7 +636,7 @@ if (S.coverage?.sources?.length) add({ id: "receipt", mood: 1, dur: 9000 }, () =
       ...rows.map((c, i) => R("rrow", .45 + i * .12,
         h("div", { class: "rtop" }, c.label, h("span", {}, c.yearTokens ? `${short(c.yearTokens)} tokens` : "—")),
         h("div", { class: "rwhen" }, c.from ? `${md(c.from)} – ${md(c.to)}` : `no ${S.year} activity${c.allTimeFrom ? ` (data since ${c.allTimeFrom.slice(0, 7)})` : ""}`,
-          c.activityFrom ? `  ·  prompts back to ${md(c.activityFrom)}` : ""),
+          c.activityFrom ? `  ·  prompts back to ${md(c.activityFrom)}` : "", c.activityTo ? `  ·  prompts through ${md(c.activityTo)}` : ""),
         c.note ? h("div", { class: "rwhy" }, c.note) : null)),
       R("rtotal", .45 + rows.length * .12, h("span", {}, "total"), h("span", {}, `${short(S.totals.tokens)} tokens`))),
   ];

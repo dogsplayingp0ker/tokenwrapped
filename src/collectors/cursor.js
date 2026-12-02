@@ -54,7 +54,7 @@ const COPY_LIMIT = 2 * 1024 ** 3;
 const V = "cast(value as text)";
 const J = (p) => `case when json_valid(${V}) then json_extract(${V}, '${p}') end`;
 
-function read(db, sink) {
+export function read(db, sink) {
   const composers = new Map();
   const cq = db.prepare(`select substr(key, 14) as id, ${J("$.createdAt")} as createdAt, ${J("$.modelConfig.modelName")} as model
     from cursorDiskKV where key like 'composerData:%'`);
@@ -80,4 +80,8 @@ function read(db, sink) {
     }
     if (b.tool) sink.tool({ source: id, ts, name: b.tool });
   }
+  // node:sqlite's iterator doesn't keep its statement alive: if cq/bq become unreachable mid-loop, GC finalizes the
+  // statement and the next row throws "statement has been finalized" (seen ~48k rows into a 722k-row DB).
+  // Using them after the loop keeps them reachable until it ends.
+  return [cq, bq].length;
 }
